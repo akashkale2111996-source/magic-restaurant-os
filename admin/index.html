@@ -58,14 +58,15 @@ footer{text-align:center;color:#9b8da1;font-size:11px;padding:20px}
 </div></div>
 <div class="panel"><h3>🛡 Platform Status</h3><p>Portal: <span class="status">DEMO MODE</span></p><p>Database: <b>Not connected</b></p><p>Billing: <b>Demo only</b></p><div class="note">हे सध्या UI Demo आहे. येथे दाखवलेले आकडे प्रत्यक्ष ग्राहक किंवा पेमेंट डेटा नाहीत.</div></div>
 </div></section>
-<section class="panel section" id="restaurants"><h3>🏨 Restaurant Directory</h3><p class="note">नवीन रेस्टॉरंट्स Backend जोडल्यावर येथे दिसतील. सध्या कोणताही प्रत्यक्ष Restaurant डेटा लोड होत नाही.</p><table><thead><tr><th>Restaurant</th><th>Login ID</th><th>Plan</th><th>Status</th></tr></thead><tbody><tr><td colspan="4">No live restaurant records – Demo mode</td></tr></tbody></table></section>
+<section class="panel section" id="restaurants"><h3>🏨 Restaurant Directory</h3><p class="note">नवीन रेस्टॉरंट्स Backend जोडल्यावर येथे दिसतील. सध्या कोणताही प्रत्यक्ष Restaurant डेटा लोड होत नाही.</p><input id="restaurantSearch" placeholder="Search by restaurant name or Login ID..." oninput="renderRestaurants()">
+<table><thead><tr><th>Restaurant</th><th>Login ID</th><th>Plan</th><th>Status / Action</th></tr></thead><tbody id="restaurantRows"><tr><td colspan="4">No demo restaurants added yet.</td></tr></tbody></table></section>
 <section class="panel section" id="create"><h3>＋ Create New Restaurant</h3><form id="restaurantForm"><div class="formgrid">
-<div><label>RESTAURANT NAME</label><input required placeholder="e.g. Hotel Shivneri"></div>
-<div><label>RESTAURANT LOGIN ID</label><input required placeholder="e.g. shivnerihotel"></div>
-<div><label>OWNER NAME</label><input required placeholder="Owner full name"></div>
-<div><label>MOBILE NUMBER</label><input required type="tel" placeholder="10-digit mobile number"></div>
-<div><label>BUSINESS TYPE</label><select><option>Restaurant / Hotel</option><option>Cafe</option><option>Dhaba</option><option>Fast Food</option><option>Bakery / Sweet Shop</option><option>Cloud Kitchen</option><option>Food Truck</option></select></div>
-<div><label>SUBSCRIPTION PLAN</label><select><option>Free Trial – 7 Days</option><option>Regular – ₹499</option><option>Platinum – ₹999</option><option>Premium – ₹1,499</option></select></div>
+<div><label>RESTAURANT NAME</label><input id="rName" required placeholder="e.g. Hotel Shivneri"></div>
+<div><label>RESTAURANT LOGIN ID</label><input id="rLogin" required placeholder="e.g. shivnerihotel"></div>
+<div><label>OWNER NAME</label><input id="rOwner" required placeholder="Owner full name"></div>
+<div><label>MOBILE NUMBER</label><input id="rMobile" required type="tel" placeholder="10-digit mobile number"></div>
+<div><label>BUSINESS TYPE</label><select id="rType"><option>Restaurant / Hotel</option><option>Cafe</option><option>Dhaba</option><option>Fast Food</option><option>Bakery / Sweet Shop</option><option>Cloud Kitchen</option><option>Food Truck</option></select></div>
+<div><label>SUBSCRIPTION PLAN</label><select id="rPlan"><option>Free Trial – 7 Days</option><option>Regular – ₹499</option><option>Platinum – ₹999</option><option>Premium – ₹1,499</option></select></div>
 </div><button class="btn" type="submit">Create Restaurant (Demo)</button></form><div class="note">Demo form only: Submit केल्यावर कोणतेही खाते, पासवर्ड किंवा Firebase रेकॉर्ड तयार होत नाही. वास्तविक Login साठी सुरक्षित Backend आवश्यक आहे.</div></section>
 <section class="content section" id="subscriptions"><div class="panel"><h3>💳 Subscription Plans</h3><p>Regular – ₹499</p><p>Platinum – ₹999</p><p>Premium – ₹1,499</p><p class="small">Trial – 7 Days</p></div><div class="panel" id="payments"><h3>₹ Payment Overview</h3><p>Payment gateway not connected.</p><p class="small">No real payment records in Demo.</p></div></section>
 <section class="panel section" id="reports"><h3>📊 Platform Reports</h3><p>Reports will appear after secure database integration.</p></section>
@@ -73,5 +74,28 @@ footer{text-align:center;color:#9b8da1;font-size:11px;padding:20px}
 <footer>© Magic Restaurant OS · Make every moment magical · Super Admin Demo</footer>
 </main></div>
 <script>
-document.getElementById('restaurantForm').addEventListener('submit',function(e){e.preventDefault();alert('Demo only: माहिती सेव्ह झालेली नाही. सुरक्षित Backend जोडल्यावर Create Restaurant प्रत्यक्ष काम करेल.');});
+/* DEMO ONLY: data stays in this browser on this device. It is not Firebase or a secure account. */
+const DEMO_KEY='mros_super_admin_restaurants_v1';
+function getRestaurants(){try{return JSON.parse(localStorage.getItem(DEMO_KEY)||'[]')}catch(e){return []}}
+function saveRestaurants(rows){localStorage.setItem(DEMO_KEY,JSON.stringify(rows))}
+function renderRestaurants(){
+ const q=(document.getElementById('restaurantSearch')?.value||'').toLowerCase();
+ const rows=getRestaurants().filter(r=>(r.name+' '+r.login).toLowerCase().includes(q));
+ const body=document.getElementById('restaurantRows');
+ body.innerHTML=rows.length?rows.map(r=>`<tr><td><b>${esc(r.name)}</b><br><span class="small">${esc(r.owner)} · ${esc(r.mobile)}</span></td><td>${esc(r.login)}</td><td>${esc(r.plan)}</td><td><span class="status" style="${r.active?'':'background:#fde8e8;color:#a22'}">${r.active?'ACTIVE':'INACTIVE'}</span><br><button class="btn light" style="margin-top:7px;padding:7px 9px" onclick="toggleRestaurant('${r.id}')">${r.active?'Deactivate':'Activate'}</button></td></tr>`).join(''):'<tr><td colspan="4">No matching demo restaurants.</td></tr>';
+ const all=getRestaurants(); const active=all.filter(r=>r.active).length; const trials=all.filter(r=>r.plan.startsWith('Free Trial')).length;
+ const vals=document.querySelectorAll('.stat .value'); if(vals.length>=4){vals[0].textContent=all.length;vals[1].textContent=active;vals[2].textContent=trials;vals[3].textContent='₹0'}
+}
+function esc(v){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function toggleRestaurant(id){const rows=getRestaurants().map(r=>r.id===id?{...r,active:!r.active}:r);saveRestaurants(rows);renderRestaurants()}
+document.getElementById('restaurantForm').addEventListener('submit',function(e){
+ e.preventDefault();
+ const name=document.getElementById('rName').value.trim(),login=document.getElementById('rLogin').value.trim().toLowerCase().replace(/\\s+/g,'');
+ const rows=getRestaurants();
+ if(rows.some(r=>r.login===login)){alert('हा Login ID आधीच या Demo मध्ये वापरला आहे. दुसरा ID द्या.');return}
+ rows.push({id:'demo_'+Date.now(),name,login,owner:document.getElementById('rOwner').value.trim(),mobile:document.getElementById('rMobile').value.trim(),type:document.getElementById('rType').value,plan:document.getElementById('rPlan').value,active:true});
+ saveRestaurants(rows);this.reset();renderRestaurants();alert('Restaurant Demo मध्ये तयार झाले. हा डेटा फक्त या मोबाईलच्या या Browser मध्ये सेव्ह होतो; Firebase किंवा खरे Login तयार झालेले नाही.');
+ document.getElementById('restaurants').scrollIntoView({behavior:'smooth'});
+});
+renderRestaurants();
 </script></body></html>
