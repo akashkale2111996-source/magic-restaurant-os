@@ -84,12 +84,22 @@ function renderRestaurants(){
  const q=(document.getElementById('restaurantSearch')?.value||'').toLowerCase();
  const rows=getRestaurants().filter(r=>(r.name+' '+r.login).toLowerCase().includes(q));
  const body=document.getElementById('restaurantRows');
- body.innerHTML=rows.length?rows.map(r=>`<tr><td><b>${esc(r.name)}</b><br><span class="small">${esc(r.owner)} · ${esc(r.mobile)}</span></td><td>${esc(r.login)}</td><td>${esc(r.plan)}<br><span class="small">Start: ${esc(r.startDate||'—')}<br>Expiry: ${esc(r.expiryDate||'—')}</span></td><td><span class="status" style="${r.active?'':'background:#fde8e8;color:#a22'}">${r.active?'ACTIVE':'INACTIVE'}</span><br><button class="btn light" style="margin-top:7px;padding:7px 9px" onclick="toggleRestaurant('${r.id}')">${r.active?'Deactivate':'Activate'}</button> <button class="btn light" style="margin-top:7px;padding:7px 9px" onclick="editRestaurant('${r.id}')">Edit</button></td></tr>`).join(''):'<tr><td colspan="4">No matching demo restaurants.</td></tr>';
+ body.innerHTML=rows.length?rows.map(r=>`<tr><td><b>${esc(r.name)}</b><br><span class="small">${esc(r.owner)} · ${esc(r.mobile)}</span></td><td>${esc(r.login)}</td><td>${esc(r.plan)}<br><span class="small">Start: ${esc(r.startDate||'—')}<br>Expiry: ${esc(r.expiryDate||'—')}</span></td><td><span class="status" style="${r.active?'':'background:#fde8e8;color:#a22'}">${r.active?'ACTIVE':'INACTIVE'}</span><br><button class="btn light" style="margin-top:7px;padding:7px 9px" onclick="toggleRestaurant('${r.id}')">${r.active?'Deactivate':'Activate'}</button> <button class="btn light" style="margin-top:7px;padding:7px 9px" onclick="viewRestaurant('${r.id}')">Details</button> <button class="btn light" style="margin-top:7px;padding:7px 9px" onclick="editRestaurant('${r.id}')">Edit</button> <button class="btn light" style="margin-top:7px;padding:7px 9px;background:#fde8e8;color:#9b1c1c" onclick="deleteRestaurant('${r.id}')">Delete</button></td></tr>`).join(''):'<tr><td colspan="4">No matching demo restaurants.</td></tr>';
  const all=getRestaurants(); const active=all.filter(r=>r.active).length; const trials=all.filter(r=>r.plan.startsWith('Free Trial')).length;
  const vals=document.querySelectorAll('.stat .value'); if(vals.length>=4){vals[0].textContent=all.length;vals[1].textContent=active;vals[2].textContent=trials;vals[3].textContent='₹0'}
 }
 function esc(v){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function toggleRestaurant(id){const rows=getRestaurants().map(r=>r.id===id?{...r,active:!r.active}:r);saveRestaurants(rows);renderRestaurants()}
+function viewRestaurant(id){
+ const r=getRestaurants().find(x=>x.id===id);if(!r)return;
+ alert('RESTAURANT DETAILS\\n\\nName: '+r.name+'\\nLogin ID: '+r.login+'\\nOwner: '+r.owner+'\\nMobile: '+r.mobile+'\\nBusiness: '+(r.type||'—')+'\\nPlan: '+r.plan+'\\nStatus: '+(r.active?'ACTIVE':'INACTIVE')+'\\nTrial Start: '+(r.startDate||'—')+'\\nTrial Expiry: '+(r.expiryDate||'—')+'\\n\\nDEMO ONLY – Firebase account नाही.');
+}
+function deleteRestaurant(id){
+ const rows=getRestaurants(),r=rows.find(x=>x.id===id);if(!r)return;
+ if(!confirm('हा Restaurant Demo मधून कायमचा Delete करायचा आहे का?\\n\\n'+r.name+' ('+r.login+')\\nही कृती परत Undo करता येणार नाही.'))return;
+ saveRestaurants(rows.filter(x=>x.id!==id));renderRestaurants();
+ alert('Restaurant Demo मधून Delete झाला. Firebase मधील कोणताही डेटा बदललेला नाही.');
+}
 function editRestaurant(id){
  const rows=getRestaurants(),r=rows.find(x=>x.id===id);if(!r)return;
  const name=prompt('Restaurant Name',r.name);if(name===null)return;
