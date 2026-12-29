@@ -78,9 +78,9 @@ textarea{width:100%;padding:10px;border:1px solid #e5dce9;border-radius:8px;font
 <button class="action" onclick="location.href='#subscriptions'"><b>🧪</b>Manage Free Trials</button>
 <button class="action" onclick="location.href='#reports'"><b>📈</b>View Reports</button>
 </div></div>
-<div class="panel"><h3>🛡 Platform Status</h3><p>Portal: <span class="status">DEMO MODE</span></p><p>Database: <b>Not connected</b></p><p>Billing: <b>Demo only</b></p><div class="note">हे सध्या UI Demo आहे. येथे दाखवलेले आकडे प्रत्यक्ष ग्राहक किंवा पेमेंट डेटा नाहीत.</div></div>
+<div class="panel"><h3>🛡 Platform Status</h3><p>Portal: <span class="status">DEMO MODE</span></p><p>Database: <b id="firebaseStatus">Connecting…</b></p><p>Billing: <b>Demo only</b></p><div class="note">हे सध्या UI Demo आहे. येथे दाखवलेले आकडे प्रत्यक्ष ग्राहक किंवा पेमेंट डेटा नाहीत.</div></div>
 </div></section>
-<section class="panel section" id="restaurants"><h3>🏨 Restaurant Directory</h3><p class="note">नवीन रेस्टॉरंट्स Backend जोडल्यावर येथे दिसतील. सध्या कोणताही प्रत्यक्ष Restaurant डेटा लोड होत नाही.</p><input id="restaurantSearch" placeholder="Search by restaurant name or Login ID..." oninput="renderRestaurants()">
+<section class="panel section" id="restaurants"><h3>🏨 Restaurant Directory</h3><p class="note">ही यादी Firebase Firestore मधील Restaurants collection मधून लोड होते. इंटरनेट आणि Super Admin login आवश्यक आहे.</p><input id="restaurantSearch" placeholder="Search by restaurant name or Login ID..." oninput="renderRestaurants()">
 <table><thead><tr><th>Restaurant</th><th>Login ID</th><th>Plan</th><th>Status / Action</th></tr></thead><tbody id="restaurantRows"><tr><td colspan="4">No demo restaurants added yet.</td></tr></tbody></table></section>
 <section class="panel section" id="create"><h3>＋ Create New Restaurant</h3><form id="restaurantForm"><div class="formgrid">
 <div><label>RESTAURANT NAME</label><input id="rName" required placeholder="e.g. Hotel Shivneri"></div>
@@ -145,6 +145,9 @@ textarea{width:100%;padding:10px;border:1px solid #e5dce9;border-radius:8px;font
   <div class="note">Demo माहिती फक्त या Browser मध्ये आहे. येथे दाखवलेले तपशील Firebase किंवा प्रत्यक्ष Login Account नाहीत.</div>
  </div>
 </div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
 /* DEMO ONLY: data stays in this browser on this device. It is not Firebase or a secure account. */
 const DEMO_KEY='mros_super_admin_restaurants_v1';
@@ -262,4 +265,95 @@ function renderExtra(){
  if(x.settings&&x.settings.brand){document.getElementById('settingBrand').value=x.settings.brand;document.getElementById('settingEmail').value=x.settings.email||'';document.getElementById('settingMobile').value=x.settings.mobile||'';document.getElementById('settingTrial').value=x.settings.trial||7;document.getElementById('settingLanguage').value=x.settings.language||'Marathi'}
 }
 renderRestaurants();renderExtra();
+</script>
+<script>
+/* FIREBASE DIRECTORY INTEGRATION — Super Admin only */
+const MROS_FIREBASE_CONFIG = {
+  apiKey: "AIzaSyDoZZV3MWIuaEUHAAk3DhT_SbhHBdhC7mM",
+  authDomain: "magic-restaurant-os.firebaseapp.com",
+  projectId: "magic-restaurant-os",
+  storageBucket: "magic-restaurant-os.firebasestorage.app",
+  messagingSenderId: "560225407625",
+  appId: "1:560225407625:web:42e01cbbbf95bdb4b26c58"
+};
+let mrosDb=null, mrosAuth=null, mrosRestaurants=[], mrosReady=false;
+const MROS_ADMIN_UID='4HWKQiwn5ccQtZEoSDHl9qaCJGj2';
+const statusEl=document.getElementById('firebaseStatus');
+function setDbStatus(msg, bad=false){ if(statusEl){statusEl.textContent=msg;statusEl.style.color=bad?'#b42318':'#187444';} }
+function safeDate(v){ if(!v)return '—'; if(v.toDate)return v.toDate().toLocaleDateString('en-IN'); if(typeof v==='string')return v; return '—'; }
+function normalizeRestaurant(doc){
+ const d=doc.data()||{};
+ return {id:doc.id,name:d.name||d.restaurantName||doc.id,login:d.loginId||d.login||d.slug||'—',owner:d.ownerName||d.owner||'—',mobile:d.mobile||d.phone||'—',type:d.businessType||d.type||'—',plan:d.plan||'—',active:d.active===true && d.deleted!==true,deleted:d.deleted===true,startDate:safeDate(d.trialStart||d.startDate),expiryDate:safeDate(d.trialExpiry||d.expiryDate),expiryISO:d.expiryISO||'',raw:d};
+}
+function updateStats(){
+ const all=mrosRestaurants.filter(r=>!r.deleted), active=all.filter(r=>r.active).length, trials=all.filter(r=>String(r.plan).toLowerCase().includes('trial')).length;
+ const vals=document.querySelectorAll('.stat .value');
+ if(vals.length>=4){vals[0].textContent=all.length;vals[1].textContent=active;vals[2].textContent=trials;}
+ const set=(id,v)=>{const el=document.getElementById(id);if(el)el.textContent=v};
+ set('reportRestaurants',all.length);set('reportActive',active);set('reportTrials',trials);
+}
+function renderRestaurants(){
+ const q=(document.getElementById('restaurantSearch')?.value||'').toLowerCase();
+ const rows=mrosRestaurants.filter(r=>!r.deleted && (r.name+' '+r.login+' '+r.owner+' '+r.mobile).toLowerCase().includes(q));
+ const body=document.getElementById('restaurantRows'); if(!body)return;
+ body.innerHTML=rows.length?rows.map(r=>`<tr><td><b>${esc(r.name)}</b><br><span class="small">${esc(r.owner)} · ${esc(r.mobile)}</span></td><td>${esc(r.login)}</td><td>${esc(r.plan)}<br><span class="small">Start: ${esc(r.startDate)}<br>Expiry: ${esc(r.expiryDate)}</span></td><td><span class="status" style="${r.active?'':'background:#fde8e8;color:#a22'}">${r.active?'ACTIVE':'INACTIVE'}</span><br><button class="btn light" style="margin-top:7px;padding:7px 9px" onclick="firebaseToggleRestaurant('${r.id}',${!r.active})">${r.active?'Deactivate':'Activate'}</button> <button class="btn light" style="margin-top:7px;padding:7px 9px" onclick="firebaseViewRestaurant('${r.id}')">Details</button> <button class="btn light" style="margin-top:7px;padding:7px 9px" onclick="firebaseEditRestaurant('${r.id}')">Edit</button> <button class="btn light" style="margin-top:7px;padding:7px 9px;background:#fde8e8;color:#9b1c1c" onclick="firebaseArchiveRestaurant('${r.id}')">Delete</button></td></tr>`).join(''):'<tr><td colspan="4">Firebase मध्ये कोणतेही matching active restaurant नाही.</td></tr>';
+ updateStats();
+}
+async function requireAdmin(){
+ const user=mrosAuth.currentUser;
+ if(!user){setDbStatus('Login required',true);alert('Super Admin म्हणून आधी Login करा.');return false;}
+ if(user.uid!==MROS_ADMIN_UID){setDbStatus('Access denied',true);alert('या खात्याला Super Admin access नाही.');return false;}
+ const snap=await mrosDb.collection('PlatformAdmins').doc(user.uid).get();
+ if(!snap.exists || snap.data().active!==true || !['super_admin','owner'].includes(String(snap.data().role||'').toLowerCase())){setDbStatus('Admin permission missing',true);alert('PlatformAdmins document मध्ये active=true आणि role=super_admin आवश्यक आहे.');return false;}
+ return true;
+}
+async function loadFirebaseRestaurants(){
+ try{
+  if(!await requireAdmin())return;
+  setDbStatus('Loading…');
+  const snap=await mrosDb.collection('Restaurants').get();
+  mrosRestaurants=snap.docs.map(normalizeRestaurant);
+  mrosReady=true; renderRestaurants(); setDbStatus('Connected · '+mrosRestaurants.length+' records');
+ }catch(e){console.error(e);setDbStatus('Error: '+(e.code||e.message),true);alert('Firebase डेटा लोड झाला नाही: '+(e.message||e));}
+}
+async function firebaseToggleRestaurant(id,active){
+ try{if(!await requireAdmin())return; await mrosDb.collection('Restaurants').doc(id).update({active:active,updatedAt:firebase.firestore.FieldValue.serverTimestamp()}); await loadFirebaseRestaurants();}
+ catch(e){alert('Status बदलता आला नाही: '+e.message);}
+}
+async function firebaseArchiveRestaurant(id){
+ const r=mrosRestaurants.find(x=>x.id===id); if(!r)return;
+ if(!confirm(r.name+' हे Restaurant Archive करायचे आहे का? त्याचा जुना डेटा सुरक्षित राहील.'))return;
+ try{if(!await requireAdmin())return; await mrosDb.collection('Restaurants').doc(id).update({active:false,deleted:true,deletedAt:firebase.firestore.FieldValue.serverTimestamp(),updatedAt:firebase.firestore.FieldValue.serverTimestamp()}); await loadFirebaseRestaurants();alert('Restaurant archive झाले. जुना डेटा पुसलेला नाही.');}
+ catch(e){alert('Archive करता आले नाही: '+e.message);}
+}
+async function firebaseEditRestaurant(id){
+ const r=mrosRestaurants.find(x=>x.id===id);if(!r)return;
+ const name=prompt('Restaurant Name',r.name);if(name===null)return;
+ const owner=prompt('Owner Name',r.owner);if(owner===null)return;
+ const mobile=prompt('Mobile Number',r.mobile);if(mobile===null)return;
+ try{if(!await requireAdmin())return;await mrosDb.collection('Restaurants').doc(id).update({name:name.trim()||r.name,ownerName:owner.trim()||r.owner,mobile:mobile.trim()||r.mobile,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});await loadFirebaseRestaurants();}
+ catch(e){alert('Update करता आले नाही: '+e.message);}
+}
+function firebaseViewRestaurant(id){
+ const r=mrosRestaurants.find(x=>x.id===id);if(!r)return;selectedRestaurantId=id;
+ const fields=[['Restaurant Name',r.name],['Restaurant ID',r.id],['Login ID',r.login],['Owner Name',r.owner],['Mobile Number',r.mobile],['Business Type',r.type],['Subscription Plan',r.plan],['Account Status',r.active?'ACTIVE':'INACTIVE'],['Trial Start Date',r.startDate],['Trial / Plan Expiry',r.expiryDate]];
+ document.getElementById('detailsGrid').innerHTML=fields.map(([k,v])=>`<div class="detail-cell"><small>${esc(k)}</small><b>${esc(v)}</b></div>`).join('');
+ document.getElementById('detailsHistory').textContent='Firestore record details. Subscription history collection अद्याप जोडलेली नाही.';
+ document.getElementById('detailsModal').style.display='flex';
+}
+// Prevent the old demo-only create form from pretending to create a real Firebase account.
+document.getElementById('restaurantForm').addEventListener('submit',function(e){
+ if(!mrosReady){e.preventDefault();e.stopImmediatePropagation();alert('Firebase Directory connected झाल्यावरच पुढील टप्प्यात Restaurant creation जोडू. येथे अजून सुरक्षित Login account तयार होत नाही.');return;}
+ e.preventDefault();e.stopImmediatePropagation();alert('Restaurant profile creation पुढील Backend टप्प्यात जोडू. HTML मधून password/account तयार करणे सुरक्षित नाही.');
+},true);
+(async function initMrosFirebase(){
+ try{
+  if(!firebase.apps.length)firebase.initializeApp(MROS_FIREBASE_CONFIG);
+  mrosAuth=firebase.auth();mrosDb=firebase.firestore();
+  mrosAuth.onAuthStateChanged(async user=>{
+   if(!user){setDbStatus('Login required',true);return;}
+   await loadFirebaseRestaurants();
+  });
+ }catch(e){console.error(e);setDbStatus('Firebase init failed',true);}
+})();
 </script></body></html>
