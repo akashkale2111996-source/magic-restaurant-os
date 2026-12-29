@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Magic Restaurant OS | Super Admin</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f7f4fa;color:#302039;font-family:Arial,sans-serif}
+header{background:linear-gradient(120deg,#26003f,#650080);color:white;padding:22px}
+header h2{margin:0;color:#e8c36a}
+header p{margin:8px 0 0}
+main{padding:18px;max-width:1100px;margin:auto}
+h2{margin-top:22px}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.card{background:white;border-radius:15px;padding:18px;box-shadow:0 3px 14px #ddd}
+.number{font-size:26px;font-weight:bold;color:#68008a;margin-top:10px}
+button{background:#650080;color:white;border:0;border-radius:9px;padding:12px 16px;font-weight:bold}
+input,select{width:100%;padding:13px;margin:7px 0 14px;border:1px solid #ddd;border-radius:8px}
+form{background:white;padding:18px;border-radius:15px}
+.small{color:#766b7d;font-size:13px}
+@media(max-width:500px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+<h2>👑 MAGIC RESTAURANT OS</h2>
+<p>Super Admin Control Panel</p>
+<p>Platform Main Administrator</p>
+</header>
+<main>
+<h2>Welcome, Main Admin 👋</h2>
+<p>संपूर्ण Restaurant Network नियंत्रण</p>
+<div class="grid">
+<div class="card">🏨 Total Restaurants<div class="number">0</div></div>
+<div class="card">🟢 Active Restaurants<div class="number">0</div></div>
+<div class="card">🧪 Free Trials<div class="number">0</div></div>
+<div class="card">💰 Subscription Revenue<div class="number">₹0</div></div>
+</div>
+
+<h2>🏨 Restaurant Management</h2>
+<div class="card">
+<p>नवीन Restaurant तयार करा आणि त्याची माहिती व्यवस्थापित करा.</p>
+<button onclick="document.getElementById('create').scrollIntoView({behavior:'smooth'})">＋ Create New Restaurant</button>
+</div>
+
+<h2 id="create">＋ Create New Restaurant</h2>
+<form onsubmit="event.preventDefault();alert('Demo Form: माहिती अद्याप सेव्ह होत नाही.');">
+<label>Restaurant Name</label>
+<input required placeholder="Hotel Shivneri">
+<label>Restaurant Login ID</label>
+<input required placeholder="shivnerihotel">
+<label>Owner Name</label>
+<input required placeholder="Owner full name">
+<label>Mobile Number</label>
+<input required type="tel" placeholder="Mobile number">
+<label>Business Type</label>
+<select><option>Restaurant</option><option>Cafe</option><option>Dhaba</option><option>Bakery</option><option>Cloud Kitchen</option><option>Other</option></select>
+<label>Subscription Plan</label>
+<select><option>Free Trial – 7 Days</option><option>Regular – ₹499</option><option>Platinum – ₹999</option><option>Premium – ₹1499</option></select>
+<button type="submit">Create Restaurant (Demo)</button>
+</form>
+<p class="small">Demo only. This page does not create real accounts, passwords or Firebase records. Secure authentication will be connected through a backend.</p>
+</main>
+</body>
+</html>
