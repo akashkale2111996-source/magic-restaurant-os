@@ -85,6 +85,15 @@ footer{text-align:center;color:#9b8da1;font-size:11px;padding:20px}
 <section class="panel section" id="settings"><h3>⚙ Platform Settings</h3><p>Brand: Magic Restaurant OS</p><p>Portal: Super Admin</p><p>Access: Backend authentication pending</p></section>
 <footer>© Magic Restaurant OS · Make every moment magical · Super Admin Demo</footer>
 </main></div>
+<div class="details-backdrop" id="detailsModal" onclick="if(event.target===this)closeDetails()">
+ <div class="details-box" role="dialog" aria-modal="true" aria-labelledby="detailsTitle">
+  <div class="details-head"><div><h3 id="detailsTitle">🏨 Restaurant Details</h3><span class="small">Super Admin · Demo Record</span></div><button class="btn light" onclick="closeDetails()">✕ Close</button></div>
+  <div class="details-grid" id="detailsGrid"></div>
+  <div class="details-section"><h4>🏢 Branches</h4><div class="note">Branch setup अद्याप केलेले नाही. Owner Portal मधून Branches तयार करण्याची सुविधा पुढील टप्प्यात जोडू.</div></div>
+  <div class="details-section"><h4>🕘 Activation History</h4><div id="detailsHistory" class="note"></div></div>
+  <div class="note">Demo माहिती फक्त या Browser मध्ये आहे. येथे दाखवलेले तपशील Firebase किंवा प्रत्यक्ष Login Account नाहीत.</div>
+ </div>
+</div>
 <script>
 /* DEMO ONLY: data stays in this browser on this device. It is not Firebase or a secure account. */
 const DEMO_KEY='mros_super_admin_restaurants_v1';
