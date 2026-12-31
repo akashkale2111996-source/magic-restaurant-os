@@ -87,6 +87,22 @@ button{border:0;border-radius:10px;padding:11px 15px;background:var(--purple2);c
    <div class="full"><button id="saveDetails" class="gold" type="button">Save Plan / Expiry / Status</button><span id="detailsMsg" class="msg"></span></div>
   </div>
   <div class="notice">Expiry Date तपासणी Super Admin Dashboard उघडल्यावर/Refresh केल्यावर होते. मुदत संपलेली आणि Free Access नसलेली नोंद Inactive केली जाते. Owner/Customer Portal मध्येही प्रवेश रोखण्यासाठी स्वतंत्र expiry enforcement आणि production साठी scheduled Cloud Function आवश्यक आहे.</div>
+  <hr style="border:0;border-top:1px solid var(--line);margin:22px 0">
+  <div class="panel-head"><h2>👥 Restaurant Login Management</h2><button class="light" id="refreshLogins" type="button">Refresh Logins</button></div>
+  <p class="muted">या Restaurant मधील Owner, Manager, Staff आणि Kitchen Login Accounts.</p>
+  <div class="table-wrap"><table><thead><tr><th>Login ID / Email</th><th>Role</th><th>Branch</th><th>Status</th><th>Action</th></tr></thead><tbody id="loginRows"><tr><td colspan="5">Restaurant निवडा.</td></tr></tbody></table></div>
+  <h3 style="font-size:16px;margin:22px 0 8px">＋ Create Login Account</h3>
+  <div class="notice">नवीन खाते Firebase Authentication मध्ये तयार होईल. पासवर्ड फक्त खाते तयार करताना वापरला जाईल; तो Super Admin किंवा Firestore मध्ये साठवला जाणार नाही.</div>
+  <form id="staffCreateForm" class="form-grid">
+   <div><label>Full Name *</label><input id="staffName" required></div>
+   <div><label>Login Email *</label><input id="staffEmail" type="email" required autocomplete="off"></div>
+   <div><label>Temporary Password * (किमान 6 अक्षरे)</label><input id="staffPassword" type="password" minlength="6" required autocomplete="new-password"></div>
+   <div><label>Role *</label><select id="staffRole"><option value="owner">Owner</option><option value="manager">Manager</option><option value="staff">Staff</option><option value="kitchen">Kitchen</option></select></div>
+   <div><label>Branch ID</label><input id="staffBranch" placeholder="उदा. main-branch"></div>
+   <div style="display:flex;align-items:end"><button class="gold" id="createStaffBtn" type="submit">Create Login Account</button></div>
+   <div class="full"><span id="staffCreateMsg" class="msg"></span></div>
+  </form>
+  <p class="muted" style="font-size:12px">Password Reset साठी संबंधित खात्याच्या Action मधील Reset Password वापरा. Firebase ईमेल पाठवेल.</p>
  </section>
  <section class="panel" id="paymentsPanel">
   <div class="panel-head"><h2>💳 Payment Management</h2><button class="light" id="refreshPayments" type="button">Refresh Payments</button></div>
@@ -129,6 +145,9 @@ const firebaseConfig = {
 };
 firebase.initializeApp(firebaseConfig);
 const auth=firebase.auth(), db=firebase.firestore();
+// Secondary Firebase app prevents account creation from signing out the Super Admin.
+const staffApp=firebase.initializeApp(firebaseConfig,"MagicRestaurantOSStaffCreator");
+const staffAuth=staffApp.auth();
 const $=id=>document.getElementById(id);
 let restaurants=[];
 const money=n=>"₹"+Number(n||0).toLocaleString("en-IN");
@@ -212,7 +231,33 @@ function openDetails(id){
  $("detailPlan").value=String(r.plan||"trial").toLowerCase();$("detailExpiry").value=typeof r.expiryDate==="string"?r.expiryDate:"";
  $("detailFree").checked=r.freeAccess===true;$("extendDays").value="";$("detailsMsg").textContent="";
  $("detailsPanel").scrollIntoView({behavior:"smooth",block:"start"});
+ loadRestaurantLogins(id);
+ $("staffBranch").value=r.branchId||"main-branch";
 }
+async function loadRestaurantLogins(restaurantId){
+ const body=$("loginRows");body.innerHTML='<tr><td colspan="5">Loading accounts...</td></tr>';
+ try{
+  const snap=await db.collection("AdminUsers").where("restaurantId","==",restaurantId).get();
+  if(snap.empty){body.innerHTML='<tr><td colspan="5">या Restaurant साठी AdminUsers मध्ये Login नोंदी सापडल्या नाहीत.</td></tr>';return;}
+  body.innerHTML=snap.docs.map(doc=>{const u=doc.data()||{};const email=u.email||u.loginId||doc.id;const role=u.role||"—";const branch=u.branchId||"—";const active=u.active===true;return `<tr><td><b>${escapeHtml(email)}</b><br><small class="muted">${escapeHtml(u.name||u.fullName||"")}</small></td><td>${escapeHtml(role)}</td><td>${escapeHtml(branch)}</td><td><span class="pill ${active?"active":"off"}">${active?"Active":"Inactive"}</span></td><td><button class="light" type="button" data-reset-email="${escapeHtml(email)}">Reset Password</button> <button class="light" type="button" data-user-toggle="${escapeHtml(doc.id)}" data-active="${active?"true":"false"}">${active?"Deactivate":"Activate"}</button></td></tr>`;}).join("");
+  body.querySelectorAll("[data-reset-email]").forEach(btn=>btn.addEventListener("click",async()=>{const email=btn.dataset.resetEmail;if(!email||!email.includes("@")){alert("या खात्यासाठी योग्य Email उपलब्ध नाही.");return;}if(!confirm(email+" या Email वर Password Reset लिंक पाठवायची का?"))return;try{await auth.sendPasswordResetEmail(email);alert("Password Reset ईमेल पाठवला.");}catch(e){alert("Reset ईमेल पाठवता आला नाही: "+e.message);}}));
+  body.querySelectorAll("[data-user-toggle]").forEach(btn=>btn.addEventListener("click",async()=>{const uid=btn.dataset.userToggle;const active=btn.dataset.active==="true";if(!confirm((active?"Deactivate":"Activate")+" this login account?"))return;try{await db.collection("AdminUsers").doc(uid).update({active:!active,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});await loadRestaurantLogins(restaurantId);}catch(e){alert("Account status update failed: "+e.message);}}));
+ }catch(e){body.innerHTML='<tr><td colspan="5">Login Accounts लोड झाले नाहीत: '+escapeHtml(e.message)+'</td></tr>';}
+}
+$("refreshLogins").onclick=()=>{if(selectedRestaurantId)loadRestaurantLogins(selectedRestaurantId);};
+$("staffCreateForm").addEventListener("submit",async e=>{
+ e.preventDefault();if(!selectedRestaurantId){$("staffCreateMsg").textContent="आधी Restaurant निवडा.";return;}
+ const btn=$("createStaffBtn");btn.disabled=true;$("staffCreateMsg").textContent="Account तयार होत आहे...";
+ let createdUser=null;
+ try{
+  const email=$("staffEmail").value.trim().toLowerCase();const password=$("staffPassword").value;const role=$("staffRole").value;const branchId=$("staffBranch").value.trim()||"main-branch";
+  const restaurant=restaurants.find(r=>r.id===selectedRestaurantId);if(!restaurant)throw new Error("Restaurant सापडले नाही.");
+  const cred=await staffAuth.createUserWithEmailAndPassword(email,password);createdUser=cred.user;
+  await db.collection("AdminUsers").doc(cred.user.uid).set({name:$("staffName").value.trim(),email,role,active:true,restaurantId:selectedRestaurantId,branchId,createdAt:firebase.firestore.FieldValue.serverTimestamp(),createdBy:auth.currentUser.uid});
+  await staffAuth.signOut();$("staffCreateForm").reset();$("staffBranch").value=restaurant.branchId||"main-branch";$("staffCreateMsg").textContent="Login Account तयार झाले.";await loadRestaurantLogins(selectedRestaurantId);
+ }catch(err){if(createdUser){$("staffCreateMsg").textContent="Firebase Login तयार झाले; पण AdminUsers नोंद सेव्ह झाली नाही. Rules तपासा. UID: "+createdUser.uid;}else{$("staffCreateMsg").textContent=err.message||"Account तयार झाले नाही.";}}
+ finally{btn.disabled=false;}
+});
 $("closeDetails").onclick=()=>{$("detailsPanel").classList.add("hidden");selectedRestaurantId=null;};
 $("saveDetails").onclick=async()=>{
  if(!selectedRestaurantId)return;const btn=$("saveDetails");btn.disabled=true;$("detailsMsg").textContent="Saving...";
