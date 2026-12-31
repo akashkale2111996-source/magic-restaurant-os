@@ -73,6 +73,21 @@ button{border:0;border-radius:10px;padding:11px 15px;background:var(--purple2);c
    <div class="full"><button class="gold" id="createBtn" type="submit">Save Restaurant Record</button><span id="createMsg" class="msg"></span></div>
   </form>
  </section>
+ <section class="panel hidden" id="detailsPanel">
+  <div class="panel-head"><h2>🏨 Restaurant Details & Subscription</h2><button class="light" id="closeDetails">Close</button></div>
+  <p id="detailsName"><b></b></p>
+  <div class="form-grid">
+   <div><label>Restaurant Login ID</label><input id="detailLogin" readonly></div>
+   <div><label>Restaurant Status</label><select id="detailActive"><option value="true">Active</option><option value="false">Inactive</option></select></div>
+   <div><label>Subscription Plan</label><select id="detailPlan"><option value="trial">Free Trial – 7 Days</option><option value="regular">Regular – ₹499</option><option value="platinum">Platinum – ₹999</option><option value="premium">Premium – ₹1,499</option></select></div>
+   <div><label>Expiry Date</label><input id="detailExpiry" type="date"></div>
+   <div class="full"><label><input id="detailFree" type="checkbox" style="width:auto;margin-right:8px"> Grant Free Access (no expiry enforcement is implemented in this portal)</label></div>
+   <div><label>Extend Trial (Days)</label><input id="extendDays" type="number" min="1" max="365" placeholder="उदा. 7"></div>
+   <div style="display:flex;align-items:end"><button id="extendTrial" class="light" type="button">＋ Extend Trial</button></div>
+   <div class="full"><button id="saveDetails" class="gold" type="button">Save Plan / Expiry / Status</button><span id="detailsMsg" class="msg"></span></div>
+  </div>
+  <div class="notice">ही सेटिंग Firestore मधील Restaurant document मध्ये सेव्ह होते. Free Access आणि expiry चे प्रत्यक्ष enforcement Owner/Customer portal मध्ये स्वतंत्रपणे लागू करावे लागेल.</div>
+ </section>
  <section class="panel">
   <h2>💳 Subscription Plans</h2>
   <div class="grid" style="margin-bottom:0">
@@ -147,12 +162,33 @@ function renderRestaurants(){
  <td>${escapeHtml(r.loginId||r.restaurantLoginId||r.id)}</td>
  <td>${escapeHtml(planName(r.plan))}</td>
  <td><span class="pill ${r.active===true?"active":"off"}">${r.active===true?"Active":"Inactive"}</span></td>
- <td><button class="light" data-toggle="${escapeHtml(r.id)}">${r.active===true?"Deactivate":"Activate"}</button></td>
+ <td><button class="light" data-details="${escapeHtml(r.id)}">Details</button> <button class="light" data-toggle="${escapeHtml(r.id)}">${r.active===true?"Deactivate":"Activate"}</button></td>
  </tr>`).join(""):'<tr><td colspan="5">अजून Restaurant नोंद उपलब्ध नाही.</td></tr>';
  document.querySelectorAll("[data-toggle]").forEach(b=>b.addEventListener("click",()=>toggleRestaurant(b.dataset.toggle)));
+ document.querySelectorAll("[data-details]").forEach(b=>b.addEventListener("click",()=>openDetails(b.dataset.details)));
 }
 function planName(p){return ({trial:"Free Trial",regular:"Regular ₹499",platinum:"Platinum ₹999",premium:"Premium ₹1,499"})[String(p||"").toLowerCase()]||p||"—";}
 function escapeHtml(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+let selectedRestaurantId=null;
+function openDetails(id){
+ const r=restaurants.find(x=>x.id===id);if(!r)return;selectedRestaurantId=id;
+ $("detailsPanel").classList.remove("hidden");$("detailsName").innerHTML="<b>"+escapeHtml(r.name||id)+"</b>";
+ $("detailLogin").value=r.loginId||r.restaurantLoginId||id;$("detailActive").value=String(r.active===true);
+ $("detailPlan").value=String(r.plan||"trial").toLowerCase();$("detailExpiry").value=typeof r.expiryDate==="string"?r.expiryDate:"";
+ $("detailFree").checked=r.freeAccess===true;$("extendDays").value="";$("detailsMsg").textContent="";
+ $("detailsPanel").scrollIntoView({behavior:"smooth",block:"start"});
+}
+$("closeDetails").onclick=()=>{$("detailsPanel").classList.add("hidden");selectedRestaurantId=null;};
+$("saveDetails").onclick=async()=>{
+ if(!selectedRestaurantId)return;const btn=$("saveDetails");btn.disabled=true;$("detailsMsg").textContent="Saving...";
+ try{await db.collection("Restaurants").doc(selectedRestaurantId).update({plan:$("detailPlan").value,expiryDate:$("detailExpiry").value||null,freeAccess:$("detailFree").checked,active:$("detailActive").value==="true",updatedAt:firebase.firestore.FieldValue.serverTimestamp()});$("detailsMsg").textContent="Settings saved successfully.";await loadDashboard();}
+ catch(e){$("detailsMsg").textContent="Save failed: "+e.message;}finally{btn.disabled=false;}
+};
+$("extendTrial").onclick=async()=>{
+ if(!selectedRestaurantId)return;const days=Number($("extendDays").value);if(!Number.isInteger(days)||days<1||days>365){$("detailsMsg").textContent="1 ते 365 दिवस टाका.";return;}
+ const current=$("detailExpiry").value?new Date($("detailExpiry").value+"T00:00:00"):new Date();const base=current>new Date()?current:new Date();base.setDate(base.getDate()+days);const iso=base.getFullYear()+"-"+String(base.getMonth()+1).padStart(2,"0")+"-"+String(base.getDate()).padStart(2,"0");
+ $("detailPlan").value="trial";$("detailExpiry").value=iso;$("detailsMsg").textContent="Expiry date updated on screen. Save Plan / Expiry / Status दाबून सेव्ह करा.";
+};
 async function toggleRestaurant(id){
  const r=restaurants.find(x=>x.id===id);if(!r)return;
  if(!confirm((r.active===true?"Deactivate":"Activate")+" this restaurant?"))return;
