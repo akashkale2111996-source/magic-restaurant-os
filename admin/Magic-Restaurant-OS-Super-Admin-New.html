@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="mr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#21143f">
+<title>Magic Restaurant OS | Super Admin</title>
+<style>
+:root{--bg:#f5f2fa;--ink:#211936;--purple:#28164d;--purple2:#43256e;--gold:#d7ad55;--card:#fff;--muted:#766d83;--line:#e9e2f0;--green:#16834b;--red:#b42336}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px system-ui,-apple-system,Segoe UI,sans-serif}
+header{background:linear-gradient(120deg,#21143f,#4b2a78);color:#fff;padding:18px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px}.logo{width:46px;height:46px;border:1px solid #d7ad55;border-radius:14px;display:grid;place-items:center;color:#f1cb76;font-size:25px}.brand h1{font-size:18px;margin:0;color:#f3d17e}.brand small{display:block;color:#ddd2ed}
+main{max-width:1180px;margin:auto;padding:20px}.hidden{display:none!important}
+.login-wrap{min-height:100vh;display:grid;place-items:center;padding:20px;background:radial-gradient(circle at top,#56347d,#21143f 65%)}
+.login{background:white;border-radius:22px;padding:26px;width:min(100%,420px);box-shadow:0 20px 60px #0004}.login h2{margin:0 0 6px;color:var(--purple)}.login p{color:var(--muted);margin:0 0 20px}
+label{display:block;font-size:13px;font-weight:700;margin:13px 0 6px}input,select,textarea{width:100%;padding:12px;border:1px solid #d9d1e2;border-radius:10px;background:#fff;color:var(--ink);font:inherit}
+button{border:0;border-radius:10px;padding:11px 15px;background:var(--purple2);color:white;font:inherit;font-weight:700;cursor:pointer}button.gold{background:var(--gold);color:#25183d}button.light{background:#eee8f5;color:var(--purple)}button.danger{background:#fff0f1;color:var(--red)}button:disabled{opacity:.55;cursor:wait}
+.msg{font-size:13px;margin-top:12px;min-height:18px;color:var(--red)}.top-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.muted{color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:18px 0}.stat,.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:0 5px 18px #2a174008}
+.stat small{color:var(--muted);font-weight:700}.stat strong{display:block;font-size:26px;margin-top:6px;color:var(--purple)}
+.panel{margin:16px 0}.panel-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.panel h2{font-size:18px;margin:0 0 12px}
+.table-wrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:680px}th,td{text-align:left;padding:12px 10px;border-bottom:1px solid var(--line);font-size:14px}th{color:var(--muted);font-size:12px;text-transform:uppercase}
+.pill{display:inline-block;border-radius:30px;padding:4px 9px;font-size:12px;font-weight:700;background:#eee8f5;color:var(--purple)}.pill.active{background:#e6f6ed;color:var(--green)}.pill.off{background:#fff0f1;color:var(--red)}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}.full{grid-column:1/-1}.notice{background:#fff8e8;border:1px solid #f0dfb7;color:#70521b;padding:12px;border-radius:12px;font-size:13px}
+#bottomLogout{display:flex;justify-content:center;margin:32px 0 12px;padding:18px;border-top:1px solid var(--line)}
+#bottomLogout button{min-width:180px}
+@media(max-width:760px){main{padding:13px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.form-grid{grid-template-columns:1fr}.full{grid-column:auto}.brand h1{font-size:16px}}
+</style>
+</head>
+<body>
+<section id="loginScreen" class="login-wrap">
+ <div class="login">
+  <div class="logo">♛</div>
+  <h2>MAGIC RESTAURANT OS</h2><p>Super Admin · Secure Login</p>
+  <form id="loginForm">
+   <label for="email">Login ID / Email</label><input id="email" type="email" autocomplete="username" required placeholder="Super Admin email">
+   <label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required placeholder="Password">
+   <button id="loginBtn" type="submit" style="width:100%;margin-top:18px">Login</button>
+   <div id="loginMsg" class="msg" role="status"></div>
+  </form>
+ </div>
+</section>
+<section id="appScreen" class="hidden">
+<header>
+ <div class="brand"><div class="logo">♛</div><div><h1>MAGIC RESTAURANT OS</h1><small>Super Admin Control Center</small></div></div>
+ <div class="top-actions"><span id="adminEmail" style="font-size:13px"></span></div>
+</header>
+<main>
+ <h2>Welcome, Main Super Admin 👑</h2><p class="muted">संपूर्ण Magic Restaurant OS नेटवर्कचे नियंत्रण</p>
+ <div class="grid">
+  <div class="stat"><small>TOTAL RESTAURANTS</small><strong id="totalCount">—</strong></div>
+  <div class="stat"><small>ACTIVE RESTAURANTS</small><strong id="activeCount">—</strong></div>
+  <div class="stat"><small>FREE TRIALS</small><strong id="trialCount">—</strong></div>
+  <div class="stat"><small>SUBSCRIPTION REVENUE</small><strong id="revenue">₹—</strong></div>
+ </div>
+ <section class="panel">
+  <div class="panel-head"><h2>🏨 Restaurant Directory</h2><button class="gold" id="showCreate">＋ Add Restaurant</button></div>
+  <p class="muted">Firestore मधील Restaurants collection मधून माहिती live लोड होते.</p>
+  <div class="table-wrap"><table><thead><tr><th>Restaurant</th><th>Login ID</th><th>Plan</th><th>Status</th><th>Action</th></tr></thead><tbody id="restaurantRows"><tr><td colspan="5">Loading...</td></tr></tbody></table></div>
+ </section>
+ <section class="panel hidden" id="createPanel">
+  <div class="panel-head"><h2>＋ Create Restaurant Record</h2><button class="light" id="closeCreate">Close</button></div>
+  <div class="notice">ही सुविधा Restaurants collection मध्ये रेस्टॉरंटची नोंद तयार करते. Owner चे Firebase Login खाते आणि password सुरक्षितपणे तयार करण्यासाठी स्वतंत्र trusted backend/Cloud Function आवश्यक आहे. येथे password विचारला किंवा सेव्ह केला जात नाही.</div>
+  <form id="createForm" class="form-grid">
+   <div><label>Restaurant Name *</label><input id="rName" required></div>
+   <div><label>Restaurant Login ID *</label><input id="rLogin" required placeholder="उदा. hotel-shivneri"></div>
+   <div><label>Owner Name</label><input id="rOwner"></div>
+   <div><label>Mobile Number</label><input id="rMobile" inputmode="numeric"></div>
+   <div><label>City</label><input id="rCity"></div>
+   <div><label>Business Type</label><select id="rType"><option>Restaurant / Hotel</option><option>Cafe</option><option>Dhaba</option><option>Fast Food</option><option>Bakery / Sweet Shop</option><option>Cloud Kitchen</option><option>Food Truck</option></select></div>
+   <div><label>Subscription Plan</label><select id="rPlan"><option value="trial">Free Trial – 7 Days</option><option value="regular">Regular – ₹499</option><option value="platinum">Platinum – ₹999</option><option value="premium">Premium – ₹1,499</option></select></div>
+   <div><label>Trial / Plan Expiry Date</label><input id="rExpiry" type="date"></div>
+   <div class="full"><button class="gold" id="createBtn" type="submit">Save Restaurant Record</button><span id="createMsg" class="msg"></span></div>
+  </form>
+ </section>
+ <section class="panel">
+  <h2>💳 Subscription Plans</h2>
+  <div class="grid" style="margin-bottom:0">
+   <div class="stat"><small>REGULAR</small><strong>₹499</strong><span class="muted">Monthly</span></div>
+   <div class="stat"><small>PLATINUM</small><strong>₹999</strong><span class="muted">Monthly</span></div>
+   <div class="stat"><small>PREMIUM</small><strong>₹1,499</strong><span class="muted">Monthly</span></div>
+   <div class="stat"><small>FREE TRIAL</small><strong>7 Days</strong><span class="muted">Trial access</span></div>
+  </div>
+ </section>
+ <div class="notice">टीप: Revenue हा Payments collection मधील amount field ची बेरीज असेल. Payment gateway verification, SMS/WhatsApp notifications, owner account creation आणि subscription auto-enforcement या आवृत्तीत जोडलेले नाहीत.</div>
+ <div id="bottomLogout"><button class="danger" id="logoutBtn">Logout</button></div>
+</main>
+</section>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+const firebaseConfig = {
+ apiKey: "AIzaSyDoZZV3MWIuaEUHAAk3DhT_SbhHBdhC7mM",
+ authDomain: "magic-restaurant-os.firebaseapp.com",
+ projectId: "magic-restaurant-os",
+ storageBucket: "magic-restaurant-os.firebasestorage.app",
+ messagingSenderId: "560225407625",
+ appId: "1:560225407625:web:42e01cbbbf95bdb4b26c58"
+};
+firebase.initializeApp(firebaseConfig);
+const auth=firebase.auth(), db=firebase.firestore();
+const $=id=>document.getElementById(id);
+let restaurants=[];
+const money=n=>"₹"+Number(n||0).toLocaleString("en-IN");
+function showLogin(message=""){ $("loginScreen").classList.remove("hidden");$("appScreen").classList.add("hidden");$("loginMsg").textContent=message; }
+function showApp(user){$("loginScreen").classList.add("hidden");$("appScreen").classList.remove("hidden");$("adminEmail").textContent=user.email||"";loadDashboard();}
+$("loginForm").addEventListener("submit",async e=>{
+ e.preventDefault();const btn=$("loginBtn");btn.disabled=true;btn.textContent="Checking...";
+ $("loginMsg").textContent="";
+ try{
+  const cred=await auth.signInWithEmailAndPassword($("email").value.trim(),$("password").value);
+  const snap=await db.collection("PlatformAdmins").doc(cred.user.uid).get();
+  if(!snap.exists){await auth.signOut();throw new Error("या Login साठी PlatformAdmins नोंद सापडली नाही.");}
+  const data=snap.data()||{};
+  if(data.active!==true || !["superadmin","super_admin"].includes(String(data.role||"").toLowerCase())){
+   await auth.signOut();throw new Error("Super Admin permission नाही. PlatformAdmins मध्ये role superadmin आणि active true तपासा.");
+  }
+  showApp(cred.user);
+ }catch(err){$("loginMsg").textContent=err.message||"Login अयशस्वी. Email आणि password तपासा.";}
+ finally{btn.disabled=false;btn.textContent="Login";}
+});
+auth.onAuthStateChanged(async user=>{
+ if(!user){showLogin();return;}
+ try{
+  const s=await db.collection("PlatformAdmins").doc(user.uid).get(),d=s.data()||{};
+  if(s.exists&&d.active===true&&["superadmin","super_admin"].includes(String(d.role||"").toLowerCase()))showApp(user);
+  else {await auth.signOut();showLogin("Super Admin permission तपासता आली नाही.");}
+ }catch(e){await auth.signOut();showLogin("Permission तपासताना त्रुटी: "+e.message);}
+});
+async function loadDashboard(){
+ $("restaurantRows").innerHTML='<tr><td colspan="5">Loading...</td></tr>';
+ try{
+  const snap=await db.collection("Restaurants").get();
+  restaurants=snap.docs.map(d=>({id:d.id,...d.data()}));
+  renderRestaurants();
+  let paid=0;try{const ps=await db.collection("Payments").get();ps.forEach(d=>paid+=Number((d.data()||{}).amount||0));}catch(e){}
+  $("revenue").textContent=money(paid);
+ }catch(e){$("restaurantRows").innerHTML='<tr><td colspan="5">डेटा लोड झाला नाही: '+escapeHtml(e.message)+'</td></tr>';}
+}
+function renderRestaurants(){
+ $("totalCount").textContent=restaurants.length;
+ $("activeCount").textContent=restaurants.filter(r=>r.active===true).length;
+ $("trialCount").textContent=restaurants.filter(r=>String(r.plan||"").toLowerCase()==="trial").length;
+ $("restaurantRows").innerHTML=restaurants.length?restaurants.map(r=>`<tr>
+ <td><b>${escapeHtml(r.name||"Unnamed")}</b><br><small class="muted">${escapeHtml(r.city||"")}</small></td>
+ <td>${escapeHtml(r.loginId||r.restaurantLoginId||r.id)}</td>
+ <td>${escapeHtml(planName(r.plan))}</td>
+ <td><span class="pill ${r.active===true?"active":"off"}">${r.active===true?"Active":"Inactive"}</span></td>
+ <td><button class="light" data-toggle="${escapeHtml(r.id)}">${r.active===true?"Deactivate":"Activate"}</button></td>
+ </tr>`).join(""):'<tr><td colspan="5">अजून Restaurant नोंद उपलब्ध नाही.</td></tr>';
+ document.querySelectorAll("[data-toggle]").forEach(b=>b.addEventListener("click",()=>toggleRestaurant(b.dataset.toggle)));
+}
+function planName(p){return ({trial:"Free Trial",regular:"Regular ₹499",platinum:"Platinum ₹999",premium:"Premium ₹1,499"})[String(p||"").toLowerCase()]||p||"—";}
+function escapeHtml(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+async function toggleRestaurant(id){
+ const r=restaurants.find(x=>x.id===id);if(!r)return;
+ if(!confirm((r.active===true?"Deactivate":"Activate")+" this restaurant?"))return;
+ try{await db.collection("Restaurants").doc(id).update({active:r.active!==true,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});await loadDashboard();}
+ catch(e){alert("Update failed: "+e.message);}
+}
+$("showCreate").onclick=()=>$("createPanel").classList.remove("hidden");
+$("closeCreate").onclick=()=>$("createPanel").classList.add("hidden");
+$("createForm").addEventListener("submit",async e=>{
+ e.preventDefault();const btn=$("createBtn");btn.disabled=true;$("createMsg").textContent="";
+ const id=$("rLogin").value.trim().toLowerCase().replace(/[^a-z0-9-]/g,"-");
+ if(!id){$("createMsg").textContent="Login ID आवश्यक आहे.";btn.disabled=false;return;}
+ try{
+  const ref=db.collection("Restaurants").doc(id);
+  if((await ref.get()).exists)throw new Error("हा Restaurant Login ID आधीपासून वापरात आहे.");
+  const plan=$("rPlan").value, expiry=$("rExpiry").value;
+  const data={name:$("rName").value.trim(),loginId:id,ownerName:$("rOwner").value.trim(),mobile:$("rMobile").value.trim(),city:$("rCity").value.trim(),businessType:$("rType").value,plan,active:true,createdAt:firebase.firestore.FieldValue.serverTimestamp()};
+  if(expiry)data.expiryDate=expiry;
+  await ref.set(data);$("createForm").reset();$("createPanel").classList.add("hidden");await loadDashboard();alert("Restaurant record saved. Owner login account अजून तयार झालेले नाही; त्यासाठी secure backend आवश्यक आहे.");
+ }catch(err){$("createMsg").textContent=err.message||"Save failed.";}
+ finally{btn.disabled=false;}
+});
+$("logoutBtn").onclick=async()=>{try{await auth.signOut();showLogin("Logout झाले.");}catch(e){alert(e.message);}};
+</script>
+</body></html>
