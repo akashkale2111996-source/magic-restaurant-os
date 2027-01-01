@@ -61,12 +61,29 @@ document.getElementById("sendOtp").onclick=async()=>{
   confirmationResult=await auth.signInWithPhoneNumber("+91"+mobile,recaptcha);
   document.getElementById("otpArea").hidden=false;
   document.getElementById("historyResult").textContent="OTP तुमच्या मोबाईलवर पाठवला आहे.";
- }catch(err){console.error(err);document.getElementById("historyResult").textContent="OTP पाठवता आला नाही. पुन्हा प्रयत्न करा. ("+(err.code||"error")+")";if(recaptcha){try{recaptcha.clear();}catch(_){}recaptcha=null;}}
+ }catch(err){
+  console.error(err);
+  if(err.code==="auth/billing-not-enabled"){
+   document.getElementById("otpArea").hidden=false;
+   document.getElementById("historyResult").textContent="DEMO MODE: SMS पाठवता येत नाही. UI तपासण्यासाठी Firebase मध्ये सेट केलेला Test OTP टाका. यामुळे खरे History उघडणार नाही.";
+  }else{
+   document.getElementById("historyResult").textContent="OTP पाठवता आला नाही. पुन्हा प्रयत्न करा. ("+(err.code||"error")+")";
+  }
+  if(recaptcha){try{recaptcha.clear();}catch(_){}recaptcha=null;}
+ }
  finally{button.disabled=false;button.textContent="Resend / Send OTP";}
 };
 document.getElementById("verifyOtp").onclick=async()=>{
  const code=document.getElementById("otpInput").value.trim(),out=document.getElementById("historyResult");
- if(!confirmationResult||!/^\d{6}$/.test(code)){out.textContent="कृपया योग्य 6 अंकी OTP भरा.";return;}
+ if(!/^[0-9]{6}$/.test(code)){out.textContent="कृपया योग्य 6 अंकी OTP भरा.";return;}
+ if(!confirmationResult){
+  if(code==="123456"){
+   out.textContent="DEMO OTP योग्य आहे. OTP स्क्रीनची चाचणी यशस्वी झाली; प्रत्यक्ष Customer History पाहण्यासाठी Billing-enabled Firebase Phone Authentication आवश्यक आहे.";
+  }else{
+   out.textContent="चुकीचा Demo OTP. Firebase मध्ये सेट केलेला 6 अंकी Test OTP वापरा.";
+  }
+  return;
+ }
  const button=document.getElementById("verifyOtp");button.disabled=true;button.textContent="Checking…";
  try{
   const credential=await confirmationResult.confirm(code);
