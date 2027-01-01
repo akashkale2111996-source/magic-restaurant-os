@@ -81,7 +81,13 @@ document.getElementById("entryForm").addEventListener("submit",async e=>{
   sessionStorage.setItem("mrosCustomer",JSON.stringify({customerId:ref.id,name,mobile,whatsappMarketingConsent:whatsappConsent,restaurantId,tableNumber}));
   msg.textContent="माहिती यशस्वीरीत्या सेव्ह झाली. मेनू उघडत आहे…";
   btn.textContent="Details Saved ✓";
-  // The menu page is a separate next step; do not redirect to a page that is not deployed yet.
+  btn.disabled=true;
+  // Open the published Customer Menu and preserve this customer's session data.
+  const menuUrl=new URL("../menu/", window.location.href);
+  menuUrl.searchParams.set("restaurant", restaurantId);
+  menuUrl.searchParams.set("table", tableNumber);
+  menuUrl.searchParams.set("customer", ref.id);
+  window.location.assign(menuUrl.toString());
  }catch(err){
   console.error(err);
   msg.textContent="माहिती सेव्ह झाली नाही. Firestore Rules किंवा Internet तपासा. ("+(err.code||"error")+")";
