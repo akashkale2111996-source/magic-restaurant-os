@@ -4,12 +4,24 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Magic Restaurant OS | Menu</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#f7f4fa;color:#261d2d;font-family:Arial,sans-serif}.top{background:#392052;color:white;padding:18px 16px 22px;border-radius:0 0 22px 22px}.top h1{margin:0 0 5px;font-size:22px}.muted{color:#817887;font-size:13px}.top .muted{color:#e0d7e8}.wrap{max-width:760px;margin:auto;padding:14px}.hello{background:#fff;border-radius:14px;padding:13px;margin-top:-8px;box-shadow:0 4px 18px #28143b0c}.cats{display:flex;gap:8px;overflow:auto;padding:14px 0}.cat{white-space:nowrap;border:1px solid #ddd3e5;background:#fff;border-radius:20px;padding:9px 14px;color:#392052}.cat.active{background:#392052;color:white}.items{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px}.item{background:#fff;border-radius:15px;overflow:hidden;box-shadow:0 3px 14px #28143b0b}.photo{height:125px;background:#eee7f2;display:grid;place-items:center;color:#8b7b94;font-size:32px}.photo img{width:100%;height:100%;object-fit:cover}.info{padding:11px}.info h3{font-size:15px;margin:0 0 5px}.price{font-weight:700;color:#392052;margin:8px 0}.type{font-size:11px;color:#6e6574}.add{border:0;background:#392052;color:white;border-radius:9px;padding:9px;width:100%;font-weight:700}.empty{background:white;border-radius:14px;padding:24px;text-align:center;color:#766d7d}.cartbar{position:sticky;bottom:10px;margin:18px auto 8px;background:#392052;color:white;padding:13px 16px;border-radius:14px;display:flex;justify-content:space-between;align-items:center;box-shadow:0 5px 18px #28143b30}.cartbar button{background:#d6ad61;border:0;border-radius:9px;padding:9px 13px;font-weight:700;color:#281d2e}#msg{padding:12px;text-align:center;font-size:13px;color:#6c6071}
+*{box-sizing:border-box}body{margin:0;background:#f7f4fa;color:#261d2d;font-family:Arial,sans-serif}.top{background:#392052;color:white;padding:18px 16px 22px;border-radius:0 0 22px 22px}.top h1{margin:0 0 5px;font-size:22px}.muted{color:#817887;font-size:13px}.top .muted{color:#e0d7e8}.wrap{max-width:760px;margin:auto;padding:14px}.hello{background:#fff;border-radius:14px;padding:13px;margin-top:-8px;box-shadow:0 4px 18px #28143b0c}.cats{display:flex;gap:8px;overflow:auto;padding:14px 0}.cat{white-space:nowrap;border:1px solid #ddd3e5;background:#fff;border-radius:20px;padding:9px 14px;color:#392052}.cat.active{background:#392052;color:white}.items{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px}.item{background:#fff;border-radius:15px;overflow:hidden;box-shadow:0 3px 14px #28143b0b}.photo{height:125px;background:#eee7f2;display:grid;place-items:center;color:#8b7b94;font-size:32px}.photo img{width:100%;height:100%;object-fit:cover}.info{padding:11px}.info h3{font-size:15px;margin:0 0 5px}.price{font-weight:700;color:#392052;margin:8px 0}.type{font-size:11px;color:#6e6574}.add{border:0;background:#392052;color:white;border-radius:9px;padding:9px;width:100%;font-weight:700}.empty{background:white;border-radius:14px;padding:24px;text-align:center;color:#766d7d}.cartbar{position:sticky;bottom:10px;margin:18px auto 8px;background:#392052;color:white;padding:13px 16px;border-radius:14px;display:flex;justify-content:space-between;align-items:center;box-shadow:0 5px 18px #28143b30}.cartbar button{background:#d6ad61;border:0;border-radius:9px;padding:9px 13px;font-weight:700;color:#281d2e}#msg{padding:12px;text-align:center;font-size:13px;color:#6c6071}.customer-actions{display:flex;gap:9px;margin-top:12px}.customer-actions button,.history-head button{border:1px solid #e2d8e9;background:#f8f4fb;color:#392052;border-radius:9px;padding:9px 12px;font-weight:700}.history-panel{background:#fff;border:1px solid #e8dfed;border-radius:14px;padding:14px;margin-top:12px}.history-head{display:flex;justify-content:space-between;align-items:center}.history-panel #sendOtp,.history-panel #verifyOtp{border:0;background:#392052;color:#fff;border-radius:9px;padding:10px 14px;margin-top:8px}.history-panel input{width:100%;padding:12px;border:1px solid #d8cddd;border-radius:9px;margin-top:10px;font-size:16px}.history-row{border-top:1px solid #eee7f2;padding:11px 0;font-size:13px}.history-row b{color:#392052}.history-status{color:#716579;margin-top:4px}
 </style>
 </head><body>
 <header class="top"><h1 id="restaurantTitle">Magic Restaurant OS</h1><div class="muted" id="tableInfo">Customer Menu</div></header>
 <main class="wrap">
- <section class="hello"><b id="greeting">Welcome!</b><div class="muted">तुमचा आवडता पदार्थ निवडा.</div></section>
+ <section class="hello"><b id="greeting">Welcome!</b><div class="muted">तुमचा आवडता पदार्थ निवडा.</div>
+  <div class="customer-actions"><button id="historyBtn" type="button">📜 My History</button><button id="pointsBtn" type="button">⭐ My Points</button></div>
+ </section>
+ <section id="historyPanel" class="history-panel" hidden>
+  <div class="history-head"><b>My History</b><button id="closeHistory" type="button">✕</button></div>
+  <p class="muted">तुमच्या ऑर्डर्स पाहण्यासाठी मोबाईल OTP पडताळणी करा.</p>
+  <div id="historyAuth">
+   <button id="sendOtp" type="button">Send OTP</button>
+   <div id="recaptcha-container"></div>
+   <div id="otpArea" hidden><input id="otpInput" inputmode="numeric" maxlength="6" placeholder="6 अंकी OTP"><button id="verifyOtp" type="button">Verify OTP</button></div>
+  </div>
+  <div id="historyResult" aria-live="polite"></div>
+ </section>
  <nav class="cats" id="categories"><button class="cat active" data-cat="all">All</button></nav>
  <section id="items" class="items"><div class="empty">मेनू लोड होत आहे…</div></section>
  <div id="msg"></div>
@@ -17,10 +29,11 @@
 </main>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script>
 const firebaseConfig={apiKey:"AIzaSyDoZZV3MWIuaEUHAAk3DhT_SbhHBdhC7mM",authDomain:"magic-restaurant-os.firebaseapp.com",projectId:"magic-restaurant-os",storageBucket:"magic-restaurant-os.firebasestorage.app",messagingSenderId:"560225407625",appId:"1:560225407625:web:42e01cbbbf95bdb4b26c58"};
 if(!firebase.apps.length)firebase.initializeApp(firebaseConfig);
-const db=firebase.firestore(),p=new URLSearchParams(location.search);
+const db=firebase.firestore(),auth=firebase.auth(),p=new URLSearchParams(location.search);
 const restaurantId=p.get("restaurant")||"",tableNumber=p.get("table")||"";
 let customer={};try{customer=JSON.parse(sessionStorage.getItem("mrosCustomer")||"{}")}catch(e){}
 const host=document.getElementById("items"),catHost=document.getElementById("categories"),msg=document.getElementById("msg");
@@ -33,7 +46,40 @@ function drawItems(){const rows=items.filter(x=>x.available!==false&&(selected==
 function updateCart(){let count=0,total=0;Object.values(cart).forEach(v=>{count+=v.qty;total+=v.qty*v.price});document.getElementById("cartCount").textContent=count+" Items";document.getElementById("cartTotal").textContent="₹"+total.toFixed(2);}
 catHost.addEventListener("click",e=>{const id=e.target.dataset.cat;if(!id)return;selected=id;drawCats();drawItems();});
 host.addEventListener("click",e=>{const id=e.target.dataset.add;if(!id)return;const x=items.find(a=>a.id===id);if(!x)return;if(!cart[id])cart[id]={id,name:x.name||x.title,price:Number(x.price||0),qty:0};cart[id].qty++;updateCart();msg.textContent="Cart मध्ये जोडले: "+cart[id].name;});
-document.getElementById("viewCart").onclick=async()=>{const rows=Object.values(cart);if(!rows.length){alert("कृपया आधी पदार्थ निवडा.");return;}if(!customer.customerId||!customer.name||!customer.mobile){alert("ग्राहकाची माहिती उपलब्ध नाही. कृपया QR पुन्हा स्कॅन करा.");return;}const total=rows.reduce((s,x)=>s+x.price*x.qty,0);const summary=rows.map(x=>x.name+" × "+x.qty+" = ₹"+(x.price*x.qty).toFixed(2)).join("\n");if(!confirm("तुमची ऑर्डर तपासा:\\n\\n"+summary+"\\n\\nएकूण: ₹"+total.toFixed(2)+"\\n\\nऑर्डर पाठवायची का?"))return;const b=document.getElementById("viewCart");b.disabled=true;b.textContent="Sending…";try{const ref=db.collection("Restaurants").doc(restaurantId).collection("Orders");const orderNo="QR-"+Date.now().toString().slice(-8);await ref.add({orderNumber:orderNo,restaurantId,branchId:"main-branch",tableNumber,customerId:customer.customerId,customerName:customer.name,customerMobile:customer.mobile,items:rows.map(x=>({itemId:x.id,name:x.name,price:x.price,quantity:x.qty,subtotal:x.price*x.qty})),total,status:"New",orderType:"Dine-in",source:"QR",createdAt:firebase.firestore.FieldValue.serverTimestamp()});cart={};updateCart();msg.textContent="ऑर्डर यशस्वीरीत्या पाठवली! Order: "+orderNo;alert("ऑर्डर यशस्वीरीत्या पाठवली!\\nOrder: "+orderNo+"\\nTable: "+tableNumber+"\\nTotal: ₹"+total.toFixed(2));}catch(e){console.error(e);alert("ऑर्डर पाठवता आली नाही.\\nError code: "+(e.code||"unknown")+"\\nDetails: "+(e.message||String(e)));}finally{b.disabled=false;b.textContent="View Cart";}};
+document.getElementById("viewCart").onclick=async()=>{const rows=Object.values(cart);if(!rows.length){alert("कृपया आधी पदार्थ निवडा.");return;}if(!customer.customerId||!customer.name||!customer.mobile){alert("ग्राहकाची माहिती उपलब्ध नाही. कृपया QR पुन्हा स्कॅन करा.");return;}const total=rows.reduce((s,x)=>s+x.price*x.qty,0);const summary=rows.map(x=>x.name+" × "+x.qty+" = ₹"+(x.price*x.qty).toFixed(2)).join("\n");if(!confirm("तुमची ऑर्डर तपासा:\\n\\n"+summary+"\\n\\nएकूण: ₹"+total.toFixed(2)+"\\n\\nऑर्डर पाठवायची का?"))return;const b=document.getElementById("viewCart");b.disabled=true;b.textContent="Sending…";try{const ref=db.collection("Restaurants").doc(restaurantId).collection("Orders");const orderNo="QR-"+Date.now().toString().slice(-8);await ref.add({orderNumber:orderNo,restaurantId,branchId:"main-branch",tableNumber,customerId:customer.customerId,customerName:customer.name,customerMobile:customer.mobile,items:rows.map(x=>({itemId:x.id,name:x.name,price:x.price,quantity:x.qty,subtotal:x.price*x.qty})),total,status:"New",orderType:"Dine-in",source:"QR",createdAt:firebase.firestore.FieldValue.serverTimestamp()});cart={};updateCart();msg.textContent="ऑर्डर यशस्वीरीत्या पाठवली! Order: "+orderNo;alert("ऑर्डर यशस्वीरीत्या पाठवली!\\nOrder: "+orderNo+"\\nTable: "+tableNumber+"\\nTotal: ₹"+total.toFixed(2));}catch(e){console.error(e);alert("ऑर्डर पाठवता आली नाही. Firestore Rules तपासा. ("+(e.code||"error")+")");}finally{b.disabled=false;b.textContent="View Cart";}};
+const historyPanel=document.getElementById("historyPanel");
+let confirmationResult=null,recaptcha=null;
+document.getElementById("historyBtn").onclick=()=>{historyPanel.hidden=false;document.getElementById("historyResult").textContent="";};
+document.getElementById("closeHistory").onclick=()=>{historyPanel.hidden=true;};
+document.getElementById("pointsBtn").onclick=()=>alert("My Points सुविधा लवकरच सुरू होईल. सध्या या रेस्टॉरंटमध्ये Points balance उपलब्ध नाही.");
+document.getElementById("sendOtp").onclick=async()=>{
+ const mobile=String(customer.mobile||"").replace(/\D/g,"");
+ if(!/^[6-9]\d{9}$/.test(mobile)){document.getElementById("historyResult").textContent="ग्राहकाचा मोबाईल नंबर उपलब्ध नाही. कृपया QR पुन्हा स्कॅन करा.";return;}
+ const button=document.getElementById("sendOtp");button.disabled=true;button.textContent="Sending OTP…";
+ try{
+  if(!recaptcha){recaptcha=new firebase.auth.RecaptchaVerifier("recaptcha-container",{size:"invisible"});await recaptcha.render();}
+  confirmationResult=await auth.signInWithPhoneNumber("+91"+mobile,recaptcha);
+  document.getElementById("otpArea").hidden=false;
+  document.getElementById("historyResult").textContent="OTP तुमच्या मोबाईलवर पाठवला आहे.";
+ }catch(err){console.error(err);document.getElementById("historyResult").textContent="OTP पाठवता आला नाही. पुन्हा प्रयत्न करा. ("+(err.code||"error")+")";if(recaptcha){try{recaptcha.clear();}catch(_){}recaptcha=null;}}
+ finally{button.disabled=false;button.textContent="Resend / Send OTP";}
+};
+document.getElementById("verifyOtp").onclick=async()=>{
+ const code=document.getElementById("otpInput").value.trim(),out=document.getElementById("historyResult");
+ if(!confirmationResult||!/^\d{6}$/.test(code)){out.textContent="कृपया योग्य 6 अंकी OTP भरा.";return;}
+ const button=document.getElementById("verifyOtp");button.disabled=true;button.textContent="Checking…";
+ try{
+  const credential=await confirmationResult.confirm(code);
+  const verifiedMobile=String(credential.user.phoneNumber||"").replace(/^\+91/,"");
+  if(verifiedMobile!==String(customer.mobile||"")){await auth.signOut();throw new Error("मोबाईल नंबर जुळत नाही.");}
+  out.textContent="तुमच्या ऑर्डर्स लोड होत आहेत…";
+  const snap=await db.collection("Restaurants").doc(restaurantId).collection("Orders").where("customerMobile","==",verifiedMobile).get();
+  const orders=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>{const ta=a.createdAt&&a.createdAt.toMillis?a.createdAt.toMillis():0;const tb=b.createdAt&&b.createdAt.toMillis?b.createdAt.toMillis():0;return tb-ta;});
+  if(!orders.length){out.textContent="या रेस्टॉरंटमध्ये या मोबाईल नंबरवर कोणतीही जुनी ऑर्डर सापडली नाही.";return;}
+  out.innerHTML=orders.map(o=>'<div class="history-row"><b>'+safe(o.orderNumber||o.id)+'</b> · ₹'+Number(o.total||0).toFixed(2)+'<div>'+safe(Array.isArray(o.items)?o.items.map(i=>(i.name||"Item")+" × "+(i.quantity||1)).join(", "):"")+'</div><div class="history-status">'+safe(o.status||"Status unavailable")+' · '+(o.createdAt&&o.createdAt.toDate?o.createdAt.toDate().toLocaleString("en-IN"):"Date unavailable")+'</div></div>').join("");
+ }catch(err){console.error(err);out.textContent="OTP पडताळणी किंवा History लोड करताना अडचण आली: "+(err.message||err.code||"error");}
+ finally{button.disabled=false;button.textContent="Verify OTP";}
+};
 async function load(){if(!restaurantId||!tableNumber){host.innerHTML='<div class="empty">QR लिंक योग्य नाही. टेबलवरील QR पुन्हा स्कॅन करा.</div>';return;}try{const base=db.collection("Restaurants").doc(restaurantId);const [cs,is]=await Promise.all([base.collection("MenuCategories").get(),base.collection("MenuItems").get()]);categories=cs.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.active!==false);items=is.docs.map(d=>({id:d.id,...d.data()}));drawCats();drawItems();if(!items.length)msg("मेनू आयटम अजून उपलब्ध नाहीत. Owner Dashboard मधून पदार्थ जोडा.");}catch(e){host.innerHTML='<div class="empty">मेनू लोड झाला नाही. Firestore Rules तपासा. ('+safe(e.code||e.message)+')</div>';}}
 load();
 </script></body></html>
