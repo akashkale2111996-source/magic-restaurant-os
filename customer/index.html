@@ -2,7 +2,7 @@
 <html lang="mr">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Magic Restaurant OS | Customer Entry</title>
+<title>Restaurant Menu | Customer Entry</title>
 <style>
 :root{--purple:#392052;--gold:#c99a45;--bg:#f8f5fb;--ink:#241b2b}
 *{box-sizing:border-box}body{margin:0;background:linear-gradient(145deg,#f8f5fb,#fff9ed);font-family:Arial,sans-serif;color:var(--ink);min-height:100vh;display:grid;place-items:center;padding:18px}
@@ -22,8 +22,8 @@ button:disabled{opacity:.55}#msg{font-size:13px;line-height:1.5;margin-top:13px;
 <body>
 <main class="card">
  <div class="logo">♛</div>
- <h1>Welcome!</h1>
- <p class="sub" id="restaurantName">Magic Restaurant OS</p>
+ <h1 id="restaurantName">रेस्टॉरंटमध्ये स्वागत आहे!</h1>
+ <p class="sub">ऑर्डर देण्यासाठी तुमची माहिती भरा</p>
  <div class="table" id="tableLabel">Table: तपासत आहे…</div>
  <form id="entryForm">
   <label for="customerName">Customer Name</label>
@@ -59,6 +59,12 @@ document.getElementById("tableLabel").textContent=tableNumber?"Table: "+tableNum
 if(!restaurantId||!tableNumber){btn.disabled=true;msg.textContent="अवैध QR लिंक. कृपया टेबलवरील QR कोड पुन्हा स्कॅन करा.";}
 else if(!firebase.apps.length){firebase.initializeApp(firebaseConfig);}
 const db=(restaurantId&&tableNumber)?firebase.firestore():null;
+if(db){
+ db.collection("Restaurants").doc(restaurantId).get().then(doc=>{
+  if(doc.exists){const data=doc.data()||{};const name=data.name||data.restaurantName||data.hotelName||restaurantId;document.getElementById("restaurantName").textContent=name;}
+  else{document.getElementById("restaurantName").textContent="Restaurant";}
+ }).catch(err=>{console.warn("Restaurant name could not be loaded",err);document.getElementById("restaurantName").textContent="Restaurant";});
+}
 document.getElementById("entryForm").addEventListener("submit",async e=>{
  e.preventDefault();
  const name=document.getElementById("customerName").value.trim();
@@ -69,16 +75,24 @@ document.getElementById("entryForm").addEventListener("submit",async e=>{
  if(!db){msg.textContent="QR लिंक योग्य नाही.";return;}
  btn.disabled=true;btn.textContent="Saving…";msg.textContent="तुमची माहिती सेव्ह होत आहे…";
  try{
-  const ref=await db.collection("Restaurants").doc(restaurantId).collection("Customers").add({
-   name,mobile,
-   whatsappMarketingConsent:whatsappConsent,
-   consentUpdatedAt:firebase.firestore.FieldValue.serverTimestamp(),
-   source:"QR",
-   tableNumber,
-   restaurantId,
-   createdAt:firebase.firestore.FieldValue.serverTimestamp()
-  });
-  sessionStorage.setItem("mrosCustomer",JSON.stringify({customerId:ref.id,name,mobile,whatsappMarketingConsent:whatsappConsent,restaurantId,tableNumber}));
+  // Reuse the customer ID on this device when the same restaurant/mobile returns.
+  // A new device can still create a separate entry; verified history is matched by phone.
+  const cacheKey="mrosCustomer:"+restaurantId+":"+mobile;
+  let customerId=localStorage.getItem(cacheKey);
+  if(!customerId){
+   const ref=await db.collection("Restaurants").doc(restaurantId).collection("Customers").add({
+    name,mobile,
+    whatsappMarketingConsent:whatsappConsent,
+    consentUpdatedAt:firebase.firestore.FieldValue.serverTimestamp(),
+    source:"QR",
+    tableNumber,
+    restaurantId,
+    createdAt:firebase.firestore.FieldValue.serverTimestamp()
+   });
+   customerId=ref.id;
+   localStorage.setItem(cacheKey,customerId);
+  }
+  sessionStorage.setItem("mrosCustomer",JSON.stringify({customerId,name,mobile,whatsappMarketingConsent:whatsappConsent,restaurantId,tableNumber}));
   msg.textContent="माहिती यशस्वीरीत्या सेव्ह झाली. मेनू उघडत आहे…";
   btn.textContent="Details Saved ✓";
   btn.disabled=true;
