@@ -69,7 +69,7 @@ button{border:0;border-radius:10px;padding:11px 15px;background:var(--purple2);c
   </div>
   <div id="qrMsg" class="msg" role="status"></div>
   <div class="table-wrap"><table><thead><tr><th>Restaurant</th><th>Table</th><th>QR / Menu URL</th><th>Actions</th></tr></thead><tbody id="tableQrRows"><tr><td colspan="4">Restaurant निवडा.</td></tr></tbody></table></div>
-  <div id="qrPreview" class="hidden" style="margin-top:16px;padding:16px;border:1px solid var(--line);border-radius:14px;text-align:center"><h3 id="qrPreviewTitle"></h3><div id="qrCanvas" style="display:flex;justify-content:center;margin:12px"></div><button class="gold" id="downloadQr" type="button">Download QR</button><button class="light" id="printQr" type="button">Print QR</button></div>
+  <div id="qrPreview" class="hidden" style="margin-top:16px;padding:16px;border:1px solid var(--line);border-radius:14px;text-align:center"><h3 id="qrPreviewTitle"></h3><p class="muted">Purple + Metallic Gold Premium Table Stand Design · HD QR</p><div id="qrCanvas" style="display:flex;justify-content:center;margin:12px"></div><button class="gold" id="downloadQr" type="button">Download Branded QR</button><button class="light" id="printQr" type="button">Print Table Stand</button></div>
   <div class="notice" style="margin-top:14px">QR records: Restaurants/{restaurantId}/Tables/{tableId}. हे QR Super Admin portal मधूनच manage होतील. Firestore Rules मध्ये Super Admin ला Tables collection write permission असणे आवश्यक आहे.</div>
  </section>
  <section class="panel hidden" id="createPanel">
@@ -340,10 +340,30 @@ async function loadTableQrs(){
 }
 function showTableQr(tableNumber,url){
  if(typeof QRCode==='undefined'){alert('QR generator library लोड झाली नाही. Internet तपासा.');return;}
- $("qrPreview").classList.remove('hidden');$("qrPreviewTitle").textContent='Table '+tableNumber;$("qrCanvas").innerHTML='';
- new QRCode($("qrCanvas"),{text:url,width:220,height:220,colorDark:'#21143f',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.H});
- $("downloadQr").onclick=()=>{const canvas=$("qrCanvas").querySelector('canvas'),img=$("qrCanvas").querySelector('img');const link=document.createElement('a');link.download='Magic-OS-'+tableNumber+'-QR.png';link.href=canvas?canvas.toDataURL('image/png'):img.src;link.click();};
- $("printQr").onclick=()=>{const canvas=$("qrCanvas").querySelector('canvas'),img=$("qrCanvas").querySelector('img');const src=canvas?canvas.toDataURL('image/png'):img.src;const w=window.open('','_blank');if(!w){alert('Print साठी popup allow करा.');return;}w.document.write('<html><head><title>Table '+escapeHtml(tableNumber)+' QR</title></head><body style="font-family:Arial;text-align:center;padding:30px"><h2>Magic Restaurant OS</h2><h3>Table '+escapeHtml(tableNumber)+'</h3><img src="'+src+'" style="width:280px;height:280px"><p>Scan to view menu & order</p><script>window.onload=()=>window.print()<\/script></body></html>');w.document.close();};
+ const rid=$("qrRestaurant").value,restaurantName=restaurants.find(r=>r.id===rid)?.name||rid;
+ $("qrPreview").classList.remove('hidden');$("qrPreviewTitle").textContent=restaurantName+' · Table '+tableNumber;$("qrCanvas").innerHTML='';
+ const holder=document.createElement('div');holder.style.cssText='position:absolute;left:-99999px;top:0';document.body.appendChild(holder);
+ new QRCode(holder,{text:url,width:480,height:480,colorDark:'#111111',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.H});
+ setTimeout(()=>{
+  const qr=holder.querySelector('canvas')||holder.querySelector('img');
+  if(!qr){holder.remove();alert('QR तयार झाला नाही. पुन्हा प्रयत्न करा.');return;}
+  const out=document.createElement('canvas');out.width=900;out.height=1260;const c=out.getContext('2d');
+  c.fillStyle='#28164d';c.fillRect(0,0,900,1260);c.strokeStyle='#d7ad55';c.lineWidth=16;c.strokeRect(22,22,856,1216);
+  c.fillStyle='#fffdf8';c.fillRect(55,205,790,920);
+  c.fillStyle='#d7ad55';c.textAlign='center';c.font='bold 54px Georgia';c.fillText('♛  MAGIC RESTAURANT OS  ♛',450,125);
+  c.fillStyle='#32184f';c.font='bold 66px Georgia';c.fillText(restaurantName,450,300,720);
+  c.fillStyle='#5a426b';c.font='bold 38px Arial';c.fillText('SCAN TO VIEW MENU & PLACE ORDER',450,365);
+  const qx=210,qy=405,qw=480; c.fillStyle='#ffffff';c.fillRect(qx-18,qy-18,qw+36,qw+36);c.strokeStyle='#43256e';c.lineWidth=10;c.strokeRect(qx-18,qy-18,qw+36,qw+36);
+  c.drawImage(qr,qx,qy,qw,qw);
+  c.fillStyle='#28164d';c.font='bold 58px Arial';c.fillText('TABLE : '+tableNumber,450,1010);
+  c.fillStyle='#d7ad55';c.fillRect(130,1050,640,8);
+  c.fillStyle='#28164d';c.font='bold 32px Arial';c.fillText('VIEW MENU   •   PLACE ORDER   •   PAY AT COUNTER',450,1115);
+  c.fillStyle='#d7ad55';c.font='26px Arial';c.fillText('Please scan the QR code using your phone camera',450,1170);
+  holder.remove();$("qrCanvas").innerHTML='';out.style.width='min(100%,360px)';out.style.height='auto';out.style.borderRadius='12px';out.style.boxShadow='0 8px 25px #21143f33';$("qrCanvas").appendChild(out);
+  const data=out.toDataURL('image/png');
+  $("downloadQr").onclick=()=>{const a=document.createElement('a');a.download='Magic-OS-'+rid+'-'+tableNumber+'-Branded-QR.png';a.href=data;a.click();};
+  $("printQr").onclick=()=>{const w=window.open('','_blank');if(!w){alert('Print साठी popup allow करा.');return;}w.document.write('<html><head><title>Magic Restaurant OS - '+escapeHtml(tableNumber)+'</title><style>@page{size:5in 7in;margin:0}body{margin:0;text-align:center}img{width:5in;height:7in;object-fit:contain}</style></head><body><img src="'+data+'"><script>window.onload=()=>window.print()<\/script></body></html>');w.document.close();};
+ },120);
  $("qrPreview").scrollIntoView({behavior:'smooth',block:'center'});
 }
 async function editTableQr(id,oldName){
