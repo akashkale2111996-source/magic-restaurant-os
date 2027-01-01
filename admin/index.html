@@ -58,6 +58,20 @@ button{border:0;border-radius:10px;padding:11px 15px;background:var(--purple2);c
   <p class="muted">Firestore मधील Restaurants collection मधून माहिती live लोड होते.</p>
   <div class="table-wrap"><table><thead><tr><th>Restaurant</th><th>Login ID</th><th>Plan</th><th>Status</th><th>Action</th></tr></thead><tbody id="restaurantRows"><tr><td colspan="5">Loading...</td></tr></tbody></table></div>
  </section>
+ <section class="panel" id="tableQrPanel">
+  <div class="panel-head"><h2>▦ Table QR Management</h2><button class="light" id="refreshTableQrs" type="button">Refresh QR List</button></div>
+  <p class="muted">प्रत्येक Restaurant आणि प्रत्येक Table साठी स्वतंत्र QR तयार करा. QR scan केल्यावर त्या Restaurant च्या त्या Table चे Customer Menu उघडेल.</p>
+  <div class="form-grid">
+   <div><label>Restaurant निवडा *</label><select id="qrRestaurant" required><option value="">Restaurant निवडा</option></select></div>
+   <div><label>Table Number / Prefix *</label><input id="qrPrefix" value="T" placeholder="उदा. T"></div>
+   <div><label>किती टेबलसाठी QR तयार करायचे? *</label><input id="qrCount" type="number" min="1" max="100" value="10"></div>
+   <div style="display:flex;align-items:end"><button class="gold" id="createTableQrs" type="button">＋ Create Table QR Codes</button></div>
+  </div>
+  <div id="qrMsg" class="msg" role="status"></div>
+  <div class="table-wrap"><table><thead><tr><th>Restaurant</th><th>Table</th><th>QR / Menu URL</th><th>Actions</th></tr></thead><tbody id="tableQrRows"><tr><td colspan="4">Restaurant निवडा.</td></tr></tbody></table></div>
+  <div id="qrPreview" class="hidden" style="margin-top:16px;padding:16px;border:1px solid var(--line);border-radius:14px;text-align:center"><h3 id="qrPreviewTitle"></h3><div id="qrCanvas" style="display:flex;justify-content:center;margin:12px"></div><button class="gold" id="downloadQr" type="button">Download QR</button><button class="light" id="printQr" type="button">Print QR</button></div>
+  <div class="notice" style="margin-top:14px">QR records: Restaurants/{restaurantId}/Tables/{tableId}. हे QR Super Admin portal मधूनच manage होतील. Firestore Rules मध्ये Super Admin ला Tables collection write permission असणे आवश्यक आहे.</div>
+ </section>
  <section class="panel hidden" id="createPanel">
   <div class="panel-head"><h2>＋ Create Restaurant Record</h2><button class="light" id="closeCreate">Close</button></div>
   <div class="notice">ही सुविधा Restaurants collection मध्ये रेस्टॉरंटची नोंद तयार करते. Owner चे Firebase Login खाते आणि password सुरक्षितपणे तयार करण्यासाठी स्वतंत्र trusted backend/Cloud Function आवश्यक आहे. येथे password विचारला किंवा सेव्ह केला जात नाही.</div>
@@ -134,6 +148,7 @@ button{border:0;border-radius:10px;padding:11px 15px;background:var(--purple2);c
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script>
 const firebaseConfig = {
  apiKey: "AIzaSyDoZZV3MWIuaEUHAAk3DhT_SbhHBdhC7mM",
@@ -183,6 +198,7 @@ async function loadDashboard(){
   restaurants=snap.docs.map(d=>({id:d.id,...d.data()}));
   await checkExpiredSubscriptions();
   renderRestaurants();
+  fillQrRestaurants();
   await loadPayments();
   fillPaymentRestaurants();
  }catch(e){$("restaurantRows").innerHTML='<tr><td colspan="5">डेटा लोड झाला नाही: '+escapeHtml(e.message)+'</td></tr>';}
@@ -300,6 +316,64 @@ $("paymentForm").addEventListener("submit",async e=>{
   $("paymentForm").reset();$("paymentDate").value=new Date().toISOString().slice(0,10);$("paymentMsg").textContent="Payment record saved.";await loadPayments();
  }catch(err){$("paymentMsg").textContent="Save failed: "+err.message;}finally{btn.disabled=false;}
 });
+function fillQrRestaurants(){
+ const sel=$("qrRestaurant");if(!sel)return;const old=sel.value;
+ sel.innerHTML='<option value="">Restaurant निवडा</option>'+restaurants.map(r=>`<option value="${escapeHtml(r.id)}">${escapeHtml(r.name||r.id)} (${escapeHtml(r.id)})</option>`).join("");
+ if(restaurants.some(r=>r.id===old))sel.value=old;
+}
+function customerMenuUrl(restaurantId,tableNumber){
+ return new URL('../customer/',location.href).href.split('?')[0]+'?restaurant='+encodeURIComponent(restaurantId)+'&table='+encodeURIComponent(tableNumber);
+}
+async function loadTableQrs(){
+ const rid=$("qrRestaurant").value,body=$("tableQrRows");
+ if(!rid){body.innerHTML='<tr><td colspan="4">Restaurant निवडा.</td></tr>';return;}
+ body.innerHTML='<tr><td colspan="4">Loading...</td></tr>';
+ try{
+  const snap=await db.collection("Restaurants").doc(rid).collection("Tables").get();
+  if(snap.empty){body.innerHTML='<tr><td colspan="4">या Restaurant साठी Table QR तयार नाहीत.</td></tr>';return;}
+  const docs=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>String(a.tableNumber||a.id).localeCompare(String(b.tableNumber||b.id),undefined,{numeric:true}));
+  body.innerHTML=docs.map(t=>{const url=t.menuUrl||customerMenuUrl(rid,t.tableNumber||t.id);return `<tr><td>${escapeHtml(restaurants.find(r=>r.id===rid)?.name||rid)}</td><td><b>${escapeHtml(t.tableNumber||t.id)}</b></td><td><small style="word-break:break-all">${escapeHtml(url)}</small></td><td><button class="light" type="button" data-showqr="${escapeHtml(t.id)}" data-tablename="${escapeHtml(t.tableNumber||t.id)}" data-url="${escapeHtml(url)}">View / Download</button> <button class="light" type="button" data-editqr="${escapeHtml(t.id)}" data-tablename="${escapeHtml(t.tableNumber||t.id)}">Edit</button> <button class="danger" type="button" data-deleteqr="${escapeHtml(t.id)}" data-tablename="${escapeHtml(t.tableNumber||t.id)}">Delete</button></td></tr>`;}).join("");
+  body.querySelectorAll('[data-showqr]').forEach(b=>b.onclick=()=>showTableQr(b.dataset.tablename,b.dataset.url));
+  body.querySelectorAll('[data-editqr]').forEach(b=>b.onclick=()=>editTableQr(b.dataset.editqr,b.dataset.tablename));
+  body.querySelectorAll('[data-deleteqr]').forEach(b=>b.onclick=()=>deleteTableQr(b.dataset.deleteqr,b.dataset.tablename));
+ }catch(e){body.innerHTML='<tr><td colspan="4">QR records लोड झाले नाहीत: '+escapeHtml(e.message)+'</td></tr>';}
+}
+function showTableQr(tableNumber,url){
+ if(typeof QRCode==='undefined'){alert('QR generator library लोड झाली नाही. Internet तपासा.');return;}
+ $("qrPreview").classList.remove('hidden');$("qrPreviewTitle").textContent='Table '+tableNumber;$("qrCanvas").innerHTML='';
+ new QRCode($("qrCanvas"),{text:url,width:220,height:220,colorDark:'#21143f',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.H});
+ $("downloadQr").onclick=()=>{const canvas=$("qrCanvas").querySelector('canvas'),img=$("qrCanvas").querySelector('img');const link=document.createElement('a');link.download='Magic-OS-'+tableNumber+'-QR.png';link.href=canvas?canvas.toDataURL('image/png'):img.src;link.click();};
+ $("printQr").onclick=()=>{const canvas=$("qrCanvas").querySelector('canvas'),img=$("qrCanvas").querySelector('img');const src=canvas?canvas.toDataURL('image/png'):img.src;const w=window.open('','_blank');if(!w){alert('Print साठी popup allow करा.');return;}w.document.write('<html><head><title>Table '+escapeHtml(tableNumber)+' QR</title></head><body style="font-family:Arial;text-align:center;padding:30px"><h2>Magic Restaurant OS</h2><h3>Table '+escapeHtml(tableNumber)+'</h3><img src="'+src+'" style="width:280px;height:280px"><p>Scan to view menu & order</p><script>window.onload=()=>window.print()<\/script></body></html>');w.document.close();};
+ $("qrPreview").scrollIntoView({behavior:'smooth',block:'center'});
+}
+async function editTableQr(id,oldName){
+ const next=prompt('नवीन Table Number टाका:',oldName);if(!next||!next.trim()||next.trim()===oldName)return;
+ const name=next.trim(),rid=$("qrRestaurant").value,newId=name.toUpperCase().replace(/[^A-Z0-9_-]/g,'-');
+ if(!confirm(oldName+' बदलून '+name+' करायचे?'))return;
+ try{const ref=db.collection('Restaurants').doc(rid).collection('Tables').doc(id);const url=customerMenuUrl(rid,name);await ref.update({tableNumber:name,menuUrl:url,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});await loadTableQrs();$("qrMsg").textContent='Table number updated.';}catch(e){$("qrMsg").textContent='Edit failed: '+e.message;}
+}
+async function deleteTableQr(id,name){
+ const rid=$("qrRestaurant").value;if(!confirm('Table '+name+' चा QR record delete करायचा?'))return;
+ try{await db.collection('Restaurants').doc(rid).collection('Tables').doc(id).delete();$("qrMsg").textContent='Table QR deleted.';await loadTableQrs();}catch(e){$("qrMsg").textContent='Delete failed: '+e.message;}
+}
+$("qrRestaurant").onchange=loadTableQrs;
+$("refreshTableQrs").onclick=loadTableQrs;
+$("createTableQrs").onclick=async()=>{
+ const rid=$("qrRestaurant").value,prefix=$("qrPrefix").value.trim()||'T',count=Number($("qrCount").value),btn=$("createTableQrs");
+ if(!rid){$("qrMsg").textContent='आधी Restaurant निवडा.';return;}if(!Number.isInteger(count)||count<1||count>100){$("qrMsg").textContent='1 ते 100 टेबल निवडा.';return;}
+ btn.disabled=true;$("qrMsg").textContent='Table QR records तयार होत आहेत...';
+ try{
+  const col=db.collection('Restaurants').doc(rid).collection('Tables');let batch=db.batch(),n=0,created=0;
+  for(let i=1;i<=count;i++){
+   const tableNumber=prefix+String(i).padStart(2,'0'),id=tableNumber.toUpperCase().replace(/[^A-Z0-9_-]/g,'-'),ref=col.doc(id),existing=await ref.get();
+   if(existing.exists)continue;
+   batch.set(ref,{tableNumber,restaurantId:rid,menuUrl:customerMenuUrl(rid,tableNumber),active:true,createdAt:firebase.firestore.FieldValue.serverTimestamp(),updatedAt:firebase.firestore.FieldValue.serverTimestamp(),createdBy:auth.currentUser.uid});n++;created++;
+   if(n===400){await batch.commit();batch=db.batch();n=0;}
+  }
+  if(n)await batch.commit();$("qrMsg").textContent=created+' नवीन Table QR records तयार झाले. आधीचे records तसेच ठेवले.';await loadTableQrs();
+ }catch(e){$("qrMsg").textContent='Create failed: '+e.message+' (Firestore Rules तपासा.)';}
+ finally{btn.disabled=false;}
+};
 $("logoutBtn").onclick=async()=>{try{await auth.signOut();showLogin("Logout झाले.");}catch(e){alert(e.message);}};
 </script>
 </body></html>
