@@ -80,7 +80,7 @@ document.getElementById("entryForm").addEventListener("submit",async e=>{
   const cacheKey="mrosCustomer:"+restaurantId+":"+mobile;
   let customerId=localStorage.getItem(cacheKey);
   if(!customerId){
-   const ref=await db.collection("Restaurants").doc(restaurantId).collection("Customers").add({
+   const customerRef=await db.collection("Restaurants").doc(restaurantId).collection("Customers").add({
     name,mobile,
     whatsappMarketingConsent:whatsappConsent,
     consentUpdatedAt:firebase.firestore.FieldValue.serverTimestamp(),
@@ -89,7 +89,7 @@ document.getElementById("entryForm").addEventListener("submit",async e=>{
     restaurantId,
     createdAt:firebase.firestore.FieldValue.serverTimestamp()
    });
-   customerId=ref.id;
+   customerId=customerRef.id;
    localStorage.setItem(cacheKey,customerId);
   }
   sessionStorage.setItem("mrosCustomer",JSON.stringify({customerId,name,mobile,whatsappMarketingConsent:whatsappConsent,restaurantId,tableNumber}));
@@ -100,7 +100,7 @@ document.getElementById("entryForm").addEventListener("submit",async e=>{
   const menuUrl=new URL("../menu/", window.location.href);
   menuUrl.searchParams.set("restaurant", restaurantId);
   menuUrl.searchParams.set("table", tableNumber);
-  menuUrl.searchParams.set("customer", ref.id);
+  menuUrl.searchParams.set("customer", customerId);
   window.location.assign(menuUrl.toString());
  }catch(err){
   console.error(err);
