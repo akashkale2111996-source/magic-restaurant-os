@@ -132,7 +132,7 @@ document.getElementById("confirmOrder").onclick=async()=>{
  try{
   const ref=db.collection("Restaurants").doc(restaurantId).collection("Orders");
   const orderNo="QR-"+Date.now().toString().slice(-8);
-  await ref.add({orderNumber:orderNo,restaurantId,branchId:"main-branch",tableNumber,customerId:customer.customerId,customerName:customer.name,customerMobile:customer.mobile,items:rows.map(x=>({itemId:x.id,name:x.name,price:x.price,quantity:x.qty,subtotal:x.price*x.qty})),total,status:"New",orderType:"Dine-in",source:"QR",createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+  await ref.add({orderNumber:orderNo,restaurantId,branchId:"main-branch",tableNumber,customerId:customer.customerId,customerName:customer.name,customerMobile:customer.mobile,items:rows.map(x=>({itemId:x.id,name:x.name,price:x.price,quantity:x.qty,subtotal:x.price*x.qty})),total,status:"New",orderType:"Dine-in",source:"QR",placedAt:firebase.firestore.Timestamp.now(),receivedAt:firebase.firestore.FieldValue.serverTimestamp(),createdAt:firebase.firestore.FieldValue.serverTimestamp()});
   cart={};updateCart();closeOrderModal();msg.textContent="ऑर्डर यशस्वीरीत्या पाठवली! Order: "+orderNo;
   alert("ऑर्डर यशस्वीरीत्या पाठवली!\nOrder: "+orderNo+"\nTable: "+tableNumber+"\nTotal: ₹"+total.toFixed(2));
  }catch(e){console.error(e);alert("ऑर्डर पाठवता आली नाही. Firestore Rules तपासा. ("+(e.code||"error")+")");}
